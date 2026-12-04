@@ -41,8 +41,15 @@ export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode
 	let pending: number[] = [];
 	let lastUp = -1;
 
+	/* A cache hit answers without contacting any server: skip the
+	 * nameserver node so the graph reads domain -> cache -> answer. */
+	const cacheHit = events.some((ev) => ev.stage === "query" && ev.action === "cache");
+
 	for (const ev of events) {
 		if (ev.stage === "match") {
+			continue;
+		}
+		if (cacheHit && ev.action === "nameserver") {
 			continue;
 		}
 		if (ev.stage === "post") {
@@ -69,6 +76,8 @@ export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode
 		} else if (ev.stage === "done") {
 			l1 = "answer";
 			l2 = token(ev.detail, "ips=") || (ev.detail.includes("has_soa=1") ? "SOA" : "no ip");
+		} else if (ev.action === "cache" || ev.action === "hosts") {
+			l2 = ev.detail;
 		}
 		nodes.push({ l1, l2, kind: KIND_MAIN, parent: lastMain, join: -1 });
 		const idx = nodes.length - 1;
