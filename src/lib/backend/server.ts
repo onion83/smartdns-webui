@@ -343,6 +343,15 @@ export interface IpPingResult {
     is_timeout: number;
 }
 
+export interface RuleTraceEvent {
+    stage: string;
+    action: string;
+    rule_name: string;
+    matched: string;
+    detail: string;
+    terminate: boolean;
+}
+
 export interface DomainResolveChain {
     domain: string;
     rule_name: string;
@@ -366,6 +375,8 @@ export interface DomainResolveChain {
     final_ping_ms: number;
     query_qtype: number;
     final_data: string;
+    trace_id?: number;
+    trace_events?: RuleTraceEvent[];
 }
 
 export interface UpStreamServers {
@@ -727,11 +738,12 @@ class SmartDNSAPI {
         return this.server.fetch<ConfigValidateResult>('/api/config/validate', 'POST', {}, {});
     }
 
-    async CheckDomainRule(domain: string, clearCache?: boolean, queryAllServers?: boolean, qtype?: string): Promise<{ error?: ServerError, data?: DomainResolveChain | null }> {
+    async CheckDomainRule(domain: string, clearCache?: boolean, queryAllServers?: boolean, qtype?: string, trace?: boolean): Promise<{ error?: ServerError, data?: DomainResolveChain | null }> {
         const clearCacheParam = clearCache ? '&clear_cache=1' : '';
         const queryAllParam = queryAllServers ? '&query_all_servers=1' : '';
         const qtypeParam = qtype && qtype !== 'A' ? `&qtype=${encodeURIComponent(qtype)}` : '';
-        return this.server.fetch<DomainResolveChain>(`/api/config/check-domain-rule?domain=${encodeURIComponent(domain)}${clearCacheParam}${queryAllParam}${qtypeParam}`, 'GET', {}, {});
+        const traceParam = trace ? '&trace=1' : '';
+        return this.server.fetch<DomainResolveChain>(`/api/config/check-domain-rule?domain=${encodeURIComponent(domain)}${clearCacheParam}${queryAllParam}${qtypeParam}${traceParam}`, 'GET', {}, {});
     }
 
     async GetGeositeList(): Promise<{ error?: ServerError, data?: GeositeFileInfo[] | null }> {
