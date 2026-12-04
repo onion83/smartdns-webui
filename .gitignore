@@ -31,3 +31,5 @@ yarn-error.log*
 *.tsbuildinfo
 
 www.tgz
+.github
+.codebuddy
