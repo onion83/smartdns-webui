@@ -340,6 +340,15 @@ export interface IpPingResult {
     is_timeout: number;
 }
 
+export interface RuleTraceEvent {
+    stage: string;
+    action: string;
+    rule_name: string;
+    matched: string;
+    detail: string;
+    terminate: boolean;
+}
+
 export interface DomainResolveChain {
     domain: string;
     rule_name: string;
@@ -361,6 +370,8 @@ export interface DomainResolveChain {
     final_from: string;
     final_ttl: number;
     final_ping_ms: number;
+    trace_id?: number;
+    trace_events?: RuleTraceEvent[];
 }
 
 export interface UpStreamServers {
@@ -714,8 +725,9 @@ class SmartDNSAPI {
         return this.server.fetch<ConfigValidateResult>('/api/config/validate', 'POST', {}, {});
     }
 
-    async CheckDomainRule(domain: string): Promise<{ error?: ServerError, data?: DomainResolveChain | null }> {
-        return this.server.fetch<DomainResolveChain>(`/api/config/check-domain-rule?domain=${encodeURIComponent(domain)}`, 'GET', {}, {});
+    async CheckDomainRule(domain: string, trace: boolean = false): Promise<{ error?: ServerError, data?: DomainResolveChain | null }> {
+        const traceParam = trace ? '&trace=1' : '';
+        return this.server.fetch<DomainResolveChain>(`/api/config/check-domain-rule?domain=${encodeURIComponent(domain)}${traceParam}`, 'GET', {}, {});
     }
 
     async GetGeositeList(): Promise<{ error?: ServerError, data?: GeositeFileInfo[] | null }> {

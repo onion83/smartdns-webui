@@ -19,11 +19,14 @@ import {
 	TableHead,
 	TableRow,
 	TextField,
+	Switch,
+	FormControlLabel,
 	Tooltip,
 	Typography,
 	alpha,
 } from "@mui/material";
 import { smartdnsServer, type DomainResolveChain, type DnsServerQueryResult } from "@/lib/backend/server";
+import { TraceGraph, TraceActions, TraceEventList } from "./trace-graph";
 import { SearchOutlined, ContentCopyOutlined, ArrowForwardOutlined, CheckCircleOutlined } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 import { useQuery, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -452,10 +455,72 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 	);
 }
 
+function TraceResult({ chain }: { chain: DomainResolveChain }): React.JSX.Element {
+	const { t } = useTranslation();
+	const events = chain.trace_events ?? [];
+	const isPass = chain.rule_name === "PASS";
+
+	return (
+		<Stack spacing={2.5}>
+			<Box>
+				<SectionLabel>{t("Rule Match")}</SectionLabel>
+				<Card
+					variant="outlined"
+					sx={{
+						mt: 0.75,
+						p: 1.5,
+						backgroundColor: (theme) => alpha(theme.palette.primary.main, 0.03),
+						borderColor: (theme) => alpha(theme.palette.primary.main, 0.15),
+					}}
+				>
+					<Stack spacing={1} direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={0.75}>
+						<Typography variant="body1" sx={{ fontWeight: 700, fontFamily: "monospace" }}>
+							{chain.domain}
+						</Typography>
+						<FlowArrow />
+						<Chip
+							label={isPass ? t("No rule matched (passthrough)") : chain.rule_name}
+							size="small"
+							color={isPass ? "default" : "primary"}
+							variant={isPass ? "outlined" : "filled"}
+						/>
+						<FlowArrow />
+						<RcodeChip rcode={chain.final_rcode} />
+						{chain.final_ips && (
+							<Chip label={chain.final_ips} size="small" variant="outlined" sx={{ fontFamily: "monospace", fontSize: "0.7rem" }} />
+						)}
+						{chain.trace_id !== undefined && chain.trace_id > 0 && (
+							<Chip label={`trace #${chain.trace_id}`} size="small" variant="outlined" sx={{ fontSize: "0.7rem" }} />
+						)}
+					</Stack>
+				</Card>
+			</Box>
+
+			<Box>
+				<SectionLabel>{t("Execution Chain")}</SectionLabel>
+				<Card variant="outlined" sx={{ mt: 0.75, p: 1.5 }}>
+					<Stack spacing={1.5}>
+						<TraceActions events={events} />
+						<TraceGraph domain={chain.domain} events={events} />
+					</Stack>
+				</Card>
+			</Box>
+
+			<Box>
+				<SectionLabel>{t("Trace Events")}</SectionLabel>
+				<Box sx={{ mt: 0.75 }}>
+					<TraceEventList events={events} />
+				</Box>
+			</Box>
+		</Stack>
+	);
+}
+
 function CheckDomainRuleInner(): React.JSX.Element {
 	const { t } = useTranslation();
 	const [domain, setDomain] = React.useState("");
 	const [searchDomain, setSearchDomain] = React.useState("");
+	const [trace, setTrace] = React.useState(false);
 
 	const handleSearch = React.useCallback(() => {
 		const trimmed = domain.trim();
@@ -478,8 +543,8 @@ function CheckDomainRuleInner(): React.JSX.Element {
 		isLoading,
 		error,
 	} = useQuery({
-		queryKey: ["check-domain-rule", searchDomain],
-		queryFn: () => smartdnsServer.CheckDomainRule(searchDomain),
+		queryKey: ["check-domain-rule", searchDomain, trace],
+		queryFn: () => smartdnsServer.CheckDomainRule(searchDomain, trace),
 		enabled: !!searchDomain,
 	});
 
@@ -513,6 +578,14 @@ function CheckDomainRuleInner(): React.JSX.Element {
 						>
 							{t("Check")}
 						</Button>
+						<FormControlLabel
+							control={<Switch size="small" checked={trace} onChange={(e) => setTrace(e.target.checked)} />}
+							label={
+								<Typography variant="body2" color="text.secondary">
+									{t("Trace execution chain")}
+								</Typography>
+							}
+						/>
 					</Stack>
 
 					{/* Loading */}
@@ -532,9 +605,7 @@ function CheckDomainRuleInner(): React.JSX.Element {
 
 					{/* Result */}
 					{chain && !isLoading && (
-						<Box sx={{ mt: 0.5 }}>
-							<ChainResultCard chain={chain} />
-						</Box>
+						<Box sx={{ mt: 0.5 }}>{trace ? <TraceResult chain={chain} /> : <ChainResultCard chain={chain} />}</Box>
 					)}
 				</Stack>
 			</CardContent>
