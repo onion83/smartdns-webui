@@ -75,7 +75,9 @@ export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode
 			l2 = token(ev.detail, "group=");
 		} else if (ev.stage === "done") {
 			l1 = "answer";
-			l2 = token(ev.detail, "ips=") || (ev.detail.includes("has_soa=1") ? "SOA" : "no ip");
+			const rdataAt = ev.detail.indexOf("rdata=");
+			const rdata = rdataAt === -1 ? "" : ev.detail.slice(rdataAt + 6);
+			l2 = token(ev.detail, "ips=") || rdata || (ev.detail.includes("has_soa=1") ? "SOA" : "no ip");
 		} else if (ev.action === "cache" || ev.action === "hosts") {
 			l2 = ev.detail;
 		}
