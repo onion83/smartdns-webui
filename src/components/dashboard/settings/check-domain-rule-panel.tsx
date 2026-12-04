@@ -159,7 +159,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 	const isPass = chain.rule_name === "PASS";
 	const hasAddress = chain.action === "ADDRESS";
 	const hasNameserver = chain.action === "NAMESERVER";
-	const isCacheHit = chain.cache_result.hit === 1;
+	const isCacheHit = chain.cache_result?.hit === 1;
 	// A/AAAA answers are displayed as IP lists; other record types as raw data
 	const isIpType = chain.query_qtype === 1 || chain.query_qtype === 28;
 
@@ -241,12 +241,12 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 							/>
 							{isCacheHit && (
 								<>
-									{chain.cache_result.ttl > 0 && (
-										<Chip label={`TTL ${chain.cache_result.ttl}s`} size="small" variant="outlined" sx={{ fontSize: "0.7rem" }} />
+									{chain.cache_result?.ttl > 0 && (
+										<Chip label={`TTL ${chain.cache_result?.ttl}s`} size="small" variant="outlined" sx={{ fontSize: "0.7rem" }} />
 									)}
-									{chain.cache_result.speed > 0 && (
+									{chain.cache_result?.speed > 0 && (
 										<Chip
-											label={`${(chain.cache_result.speed / 10).toFixed(1)}ms`}
+											label={`${(chain.cache_result?.speed / 10).toFixed(1)}ms`}
 											size="small"
 											variant="outlined"
 											color="success"
@@ -288,7 +288,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 								</Typography>
 							</Stack>
 							<Stack spacing={0.5} direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={0.5}>
-								{chain.servers.map((server, i) => (
+								{(chain.servers ?? []).map((server, i) => (
 									<Chip
 										key={i}
 										label={server}
@@ -304,7 +304,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 			</Box>
 
 			{/* Section 4: Per-Server Query Results (only if cache miss) */}
-			{(hasNameserver || !hasAddress) && !isCacheHit && chain.query_results.length > 0 && (
+			{(hasNameserver || !hasAddress) && !isCacheHit && (chain.query_results?.length ?? 0) > 0 && (
 				<Box>
 					<SectionLabel>{t("Server Query Details")}</SectionLabel>
 					<TableContainer
@@ -326,7 +326,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 								</TableRow>
 							</TableHead>
 							<TableBody>
-								{chain.query_results.map((result: DnsServerQueryResult, i: number) => {
+								{(chain.query_results ?? []).map((result: DnsServerQueryResult, i: number) => {
 									const isTimeout = result.rcode === "TIMEOUT";
 									return (
 										<TableRow
@@ -402,7 +402,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 					<Card variant="outlined" sx={{ mt: 0.75, p: 1.5 }}>
 						<Stack spacing={1}>
 							<ResponseModeLabel mode={chain.response_mode} />
-							{chain.ping_results.map((pr, i) => (
+							{(chain.ping_results ?? []).map((pr, i) => (
 								<Stack key={i} spacing={0.5} direction="row" alignItems="center">
 									<Typography variant="body2" sx={{ fontFamily: "monospace", minWidth: 140 }}>
 										{pr.ip}
