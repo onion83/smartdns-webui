@@ -738,12 +738,12 @@ class SmartDNSAPI {
         return this.server.fetch<ConfigValidateResult>('/api/config/validate', 'POST', {}, {});
     }
 
-    async CheckDomainRule(domain: string, clearCache?: boolean, queryAllServers?: boolean, qtype?: string, trace?: boolean): Promise<{ error?: ServerError, data?: DomainResolveChain | null }> {
+    async CheckDomainRule(domain: string, clearCache?: boolean, queryAllServers?: boolean, qtype?: string): Promise<{ error?: ServerError, data?: DomainResolveChain | null }> {
         const clearCacheParam = clearCache ? '&clear_cache=1' : '';
         const queryAllParam = queryAllServers ? '&query_all_servers=1' : '';
         const qtypeParam = qtype && qtype !== 'A' ? `&qtype=${encodeURIComponent(qtype)}` : '';
-        const traceParam = trace ? '&trace=1' : '';
-        return this.server.fetch<DomainResolveChain>(`/api/config/check-domain-rule?domain=${encodeURIComponent(domain)}${clearCacheParam}${queryAllParam}${qtypeParam}${traceParam}`, 'GET', {}, {});
+        // Trace is always requested so the execution chain renders inline in the result.
+        return this.server.fetch<DomainResolveChain>(`/api/config/check-domain-rule?domain=${encodeURIComponent(domain)}${clearCacheParam}${queryAllParam}${qtypeParam}&trace=1`, 'GET', {}, {});
     }
 
     async GetGeositeList(): Promise<{ error?: ServerError, data?: GeositeFileInfo[] | null }> {
