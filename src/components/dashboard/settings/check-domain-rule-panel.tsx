@@ -288,15 +288,21 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 								</Typography>
 							</Stack>
 							<Stack spacing={0.5} direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={0.5}>
-								{(chain.servers ?? []).map((server, i) => (
-									<Chip
-										key={i}
-										label={server}
-										size="small"
-										variant="outlined"
-										sx={{ fontFamily: "monospace", fontSize: "0.7rem" }}
-									/>
-								))}
+								{(chain.servers ?? []).map((server, i) => {
+									/* A trailing '*' is the fallback marker of the static
+									 * server list; show the role instead of the raw marker. */
+									const isFallback = server.endsWith("*");
+									const label = isFallback ? server.slice(0, -1) : server;
+									return (
+										<Chip
+											key={i}
+											label={isFallback ? `${label} (fallback)` : label}
+											size="small"
+											variant="outlined"
+											sx={{ fontFamily: "monospace", fontSize: "0.7rem" }}
+										/>
+									);
+								})}
 							</Stack>
 						</Stack>
 					)}

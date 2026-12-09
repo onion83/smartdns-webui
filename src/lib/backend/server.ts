@@ -349,6 +349,10 @@ export interface RuleTraceEvent {
     rule_name: string;
     matched: string;
     detail: string;
+    role: "match" | "decision" | "modifier" | "terminal" | "server" | "answer" | "post" | "unknown";
+    role_num: number;
+    parent: number;
+    state: "unknown" | "answered" | "error" | "timeout" | "cancelled";
     terminate: boolean;
 }
 

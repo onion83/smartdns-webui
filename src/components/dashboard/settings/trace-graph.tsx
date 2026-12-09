@@ -37,68 +37,75 @@ function token(detail: string, key: string): string {
 
 export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode[] {
 	const nodes: GNode[] = [{ l1: domain, l2: "", kind: KIND_ROOT, parent: -1, join: -1 }];
-	let lastMain = 0;
-	let pending: number[] = [];
-	let lastUp = -1;
+	/* Event index -> node index. Edges come from the explicit parent field
+	 * recorded by the core, not from guessing the structure of a linear
+	 * event list. */
+	const eventNode: number[] = events.map(() => -1);
+	const answerNodes: number[] = [];
 
-	/* A cache hit answers without contacting any server: skip the
-	 * nameserver node so the graph reads domain -> cache -> answer. */
-	const cacheHit = events.some((ev) => ev.stage === "query" && ev.action === "cache");
+	for (const [i, ev] of events.entries()) {
+		if (ev.role === "match") continue;
 
-	for (const ev of events) {
-		if (ev.stage === "match") {
-			continue;
-		}
-		if (cacheHit && ev.action === "nameserver") {
-			continue;
-		}
-		if (ev.stage === "post") {
-			nodes.push({ l1: ev.action, l2: ev.detail, kind: KIND_SIDE, parent: lastMain, join: -1 });
-			continue;
-		}
-		if (ev.stage === "query" && ev.action === "server") {
-			nodes.push({ l1: "server", l2: ev.detail, kind: KIND_UPSTREAM, parent: lastMain, join: -1 });
-			lastUp = nodes.length - 1;
-			pending.push(lastUp);
-			continue;
-		}
-		if (pending.length > 0 && ev.stage !== "done" && ev.stage !== "answer" && ev.action !== "cname") {
-			/* a processing step caused by an upstream reply (e.g. ignore-ip):
-			 * hang it off that reply, not the main path */
-			nodes.push({ l1: ev.action, l2: "", kind: KIND_SIDE, parent: lastUp, join: -1 });
-			continue;
-		}
-
+		const parent = ev.parent >= 0 && eventNode[ev.parent] >= 0 ? eventNode[ev.parent] : 0;
+		let kind = KIND_MAIN;
 		let l1 = ev.action;
 		let l2 = "";
-		if (ev.action === "nameserver") {
-			l2 = token(ev.detail, "group=");
-		} else if (ev.stage === "done") {
-			l1 = "answer";
-			const rdataAt = ev.detail.indexOf("rdata=");
-			const rdata = rdataAt === -1 ? "" : ev.detail.slice(rdataAt + 6);
-			l2 = token(ev.detail, "ips=") || rdata || (ev.detail.includes("has_soa=1") ? "SOA" : "no ip");
-		} else if (ev.action === "cache" || ev.action === "hosts") {
-			l2 = ev.detail;
-		}
-		nodes.push({ l1, l2, kind: KIND_MAIN, parent: lastMain, join: -1 });
-		const idx = nodes.length - 1;
-		for (const p of pending) {
-			nodes[p].join = idx;
-		}
-		pending = [];
-		lastUp = -1;
-		lastMain = idx;
 
-		if (ev.action === "cname") {
-			const target = token(ev.detail, "rewrite to ");
-			if (target) {
-				nodes.push({ l1: target, l2: "", kind: KIND_MAIN, parent: lastMain, join: -1 });
-				lastMain = nodes.length - 1;
+		switch (ev.role) {
+			case "server": {
+				kind = KIND_UPSTREAM;
+				l1 = "server";
+				l2 = ev.detail;
+				break;
+			}
+			case "post": {
+				kind = KIND_SIDE;
+				l2 = ev.detail;
+				break;
+			}
+			case "answer": {
+				l1 = "answer";
+				l2 = answerLabel(ev.detail);
+				break;
+			}
+			case "decision": {
+				if (ev.action === "nameserver") l2 = token(ev.detail, "group=");
+				if (ev.action === "cname") l2 = token(ev.detail, "rewrite to ");
+				break;
+			}
+			case "terminal": {
+				if (ev.action === "cache" || ev.action === "hosts") l2 = ev.detail;
+				if (ev.action === "address") l2 = token(ev.detail, "answer:");
+				break;
+			}
+			default: {
+				break;
 			}
 		}
+
+		nodes.push({ l1, l2, kind, parent, join: -1 });
+		eventNode[i] = nodes.length - 1;
+		if (ev.role === "answer") answerNodes.push(eventNode[i]);
 	}
+
+	/* Upstream replies fan out from the route and join at the final answer. */
+	const answer = answerNodes.at(-1) ?? -1;
+	if (answer >= 0) {
+		for (const n of nodes) {
+			if (n.kind === KIND_UPSTREAM) n.join = answer;
+		}
+	}
+
 	return nodes;
+}
+
+function answerLabel(detail: string): string {
+	const ips = token(detail, "ips=");
+	if (ips) return ips;
+	const rdataAt = detail.indexOf("rdata=");
+	if (rdataAt !== -1) return detail.slice(rdataAt + 6);
+	if (detail.includes("has_soa=1")) return "SOA";
+	return "no ip";
 }
 
 interface Placed {
