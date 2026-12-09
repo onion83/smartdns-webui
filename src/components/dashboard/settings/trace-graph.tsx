@@ -137,31 +137,15 @@ function layoutGraph(nodes: GNode[]): { placed: Placed[]; width: number; height:
 	for (let i = 0; i < nodes.length; i++) {
 		if (nodes[i].kind !== KIND_ROOT && nodes[i].kind !== KIND_MAIN) continue;
 		band[i] = cursor++;
-		/* Upstream exchanges under one node run concurrently, so they share
-		 * a band and get one lane each: side by side reads as parallel,
-		 * stacked bands would read as a chain. */
-		const upstreams: number[] = [];
-		for (const [j, n] of nodes.entries()) {
-			if (n.kind === KIND_UPSTREAM && n.parent === i) upstreams.push(j);
-		}
-		if (upstreams.length > 0) {
-			const ub = cursor++;
-			for (const [k, j] of upstreams.entries()) {
-				band[j] = ub;
-				lane[j] = 1 + k;
-			}
-		}
-		/* Side effects are sequential (ttl, then ipset, then ipset-ipv6),
-		 * so each keeps its own band, in the lane after the upstreams. */
-		const sideLane = 1 + upstreams.length;
-		for (const [j, n] of nodes.entries()) {
-			if (n.kind !== KIND_SIDE || n.parent !== i) continue;
-			band[j] = cursor++;
-			lane[j] = sideLane;
-			for (const [k, nk] of nodes.entries()) {
-				if (nk.kind === KIND_SIDE && nk.parent === j) {
-					band[k] = band[j];
-					lane[k] = sideLane + 1;
+		for (let j = 0; j < nodes.length; j++) {
+			if ((nodes[j].kind === KIND_SIDE || nodes[j].kind === KIND_UPSTREAM) && nodes[j].parent === i) {
+				band[j] = cursor++;
+				lane[j] = 1;
+				for (const [k, nk] of nodes.entries()) {
+					if (nk.kind === KIND_SIDE && nk.parent === j) {
+						band[k] = band[j];
+						lane[k] = 2;
+					}
 				}
 			}
 		}
@@ -180,13 +164,12 @@ function layoutGraph(nodes: GNode[]): { placed: Placed[]; width: number; height:
 	});
 	const boxH = nodes.map((n) => (n.l2 ? 42 : 32));
 
-	const nlanes = Math.max(...lane) + 1;
-	const laneW = Array.from({ length: nlanes }, () => 0);
+	const laneW = [0, 0, 0];
 	for (const [i] of nodes.entries()) {
 		laneW[lane[i]] = Math.max(laneW[lane[i]], boxW[i]);
 	}
-	const laneX = Array.from({ length: nlanes }, () => 0);
-	for (let i = 1; i < nlanes; i++) {
+	const laneX = [0, 0, 0];
+	for (let i = 1; i < 3; i++) {
 		laneX[i] = laneX[i - 1] + (laneW[i - 1] > 0 ? laneW[i - 1] + LANE_GAP : 0);
 	}
 
@@ -210,7 +193,7 @@ function layoutGraph(nodes: GNode[]): { placed: Placed[]; width: number; height:
 		lane: lane[i],
 	}));
 
-	return { placed, width: laneX[nlanes - 1] + laneW[nlanes - 1], height: y - BAND_GAP };
+	return { placed, width: laneX[2] + laneW[2], height: y - BAND_GAP };
 }
 
 function centerX(p: Placed): number {
