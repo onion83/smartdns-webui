@@ -66,9 +66,9 @@ All request/response types are defined in `src/lib/backend/server.ts`.
 
 Full-stack feature for debugging DNS resolution chains:
 
-- **C side** (`dns_conf/domain_rule.c`): `dns_conf_resolve_domain()` runs rule matching, fills server list, queries each server synchronously (UDP/TCP/TLS/HTTPS supported; QUIC/HTTP3/mDNS skipped), selects final result by priority (first with IPs → first with CNAME → first with rcode)
+- **C side** (`src/dns_server/dns_server.c` + `rule_trace.c`): `dns_server_trace_domain()` runs the check as a real request through the normal query pipeline (rule matching, response-mode selection, speed check, cache — all upstream protocols supported) and records trace events. Per-server results come from the actual upstream answers; the async pipeline does not report per-server RTT, so there is no `ms` field.
 - **Rust side** (`plugin/smartdns-ui/src/smartdns.rs`): FFI call to C, converts `domain_rule_resolve_chain` struct to JSON. Critical: `#[repr(C)]` structs must match C layout exactly (past SIGSEGV was caused by missing `server_meta` field)
-- **Frontend** (`check-domain-rule-panel.tsx`): 4-section visualization — Rule Match Flow (Chip chain), Action Details, Per-Server Results (Table), Final Result (Card). Condition for showing query results: `(hasNameserver || !hasAddress)` — both NAMESERVER and NONE (PASS) actions display the table.
+- **Frontend** (`check-domain-rule-panel.tsx`): sections — Rule Match Flow (Chip chain), Action Details, Per-Server Results (Table), Final Result (Card), Execution Chain (`TraceActions` + `TraceGraph`), Raw Trace Events (`TraceEventList`). Condition for showing query results: `(hasNameserver || !hasAddress)` — both NAMESERVER and NONE (PASS) actions display the table.
 
 ### Routing & Layout
 
@@ -112,7 +112,7 @@ Charts: ApexCharts + Chart.js (with zoom, annotation, date-fns plugins).
 
 ### SmartDNS Backend Context
 
-The backend is a C-language DNS proxy (~265 source files, ~100K lines). The WebUI plugin (`plugin/smartdns-ui/`) is a Rust cdylib loaded via `dlopen/dlsym`, running an embedded Hyper HTTP server + SQLite inside the smartdns process. Plugin crashes propagate to the main process (no isolation). The `--check-domain-rule` CLI flag and `/api/config/check-domain-rule` API share the same C code path (`dns_conf_resolve_domain`).
+The backend is a C-language DNS proxy (~265 source files, ~100K lines). The WebUI plugin (`plugin/smartdns-ui/`) is a Rust cdylib loaded via `dlopen/dlsym`, running an embedded Hyper HTTP server + SQLite inside the smartdns process. Plugin crashes propagate to the main process (no isolation). The `--check-domain-rule` CLI flag and `/api/config/check-domain-rule` API share the same C code path (`dns_server_trace_domain()`).
 
 ### Docker Build & Testing
 
