@@ -74,11 +74,16 @@ export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode
 				break;
 			}
 			case "terminal": {
-				if (ev.action === "cache" || ev.action === "hosts") l2 = ev.detail;
-				if (ev.action === "address") l2 = token(ev.detail, "answer:");
+				/* Every local answer terminates the walk: address/cache/hosts,
+				 * plus srv/txt/https records. The detail says what was
+				 * answered, so show it under the node. */
+				l2 = ev.detail.replace(/^answer:\s*/, "");
 				break;
 			}
 			default: {
+				/* Modifiers such as speed-check / response-mode carry their
+				 * effective mode in the detail; show it under the node. */
+				l2 = ev.detail;
 				break;
 			}
 		}
