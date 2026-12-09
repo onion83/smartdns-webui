@@ -42,6 +42,11 @@ export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode
 	 * event list. */
 	const eventNode: number[] = events.map(() => -1);
 	const answerNodes: number[] = [];
+	/* Upstream replies join the first answer that follows them; replies that
+	 * arrive after the answer (query-all-servers keeps collecting) join the
+	 * last one. Mirrors _trace_graph_build() in the CLI so both renderers
+	 * agree when a trace contains more than one answer. */
+	const pendingServers: number[] = [];
 
 	for (const [i, ev] of events.entries()) {
 		if (ev.role === "match") continue;
@@ -90,15 +95,18 @@ export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode
 
 		nodes.push({ l1, l2, kind, parent, join: -1 });
 		eventNode[i] = nodes.length - 1;
-		if (ev.role === "answer") answerNodes.push(eventNode[i]);
+		if (ev.role === "server") pendingServers.push(eventNode[i]);
+		if (ev.role === "answer") {
+			answerNodes.push(eventNode[i]);
+			for (const s of pendingServers) nodes[s].join = eventNode[i];
+			pendingServers.length = 0;
+		}
 	}
 
-	/* Upstream replies fan out from the route and join at the final answer. */
-	const answer = answerNodes.at(-1) ?? -1;
-	if (answer >= 0) {
-		for (const n of nodes) {
-			if (n.kind === KIND_UPSTREAM) n.join = answer;
-		}
+	/* Replies that arrive after the last answer still join it. */
+	const lastAnswer = answerNodes.at(-1) ?? -1;
+	if (lastAnswer >= 0) {
+		for (const s of pendingServers) nodes[s].join = lastAnswer;
 	}
 
 	return nodes;
@@ -129,7 +137,7 @@ function textWidth(s: string, perChar: number): number {
 	return s.length * perChar;
 }
 
-function layoutGraph(nodes: GNode[]): { placed: Placed[]; width: number; height: number } {
+function layoutGraph(nodes: GNode[]): { placed: Placed[]; width: number; height: number; laneX: number[] } {
 	const band = Array.from({ length: nodes.length }, () => -1);
 	const lane = Array.from({ length: nodes.length }, () => 0);
 
@@ -193,7 +201,7 @@ function layoutGraph(nodes: GNode[]): { placed: Placed[]; width: number; height:
 		lane: lane[i],
 	}));
 
-	return { placed, width: laneX[2] + laneW[2], height: y - BAND_GAP };
+	return { placed, width: laneX[2] + laneW[2], height: y - BAND_GAP, laneX };
 }
 
 function centerX(p: Placed): number {
@@ -203,7 +211,24 @@ function centerX(p: Placed): number {
 export function TraceGraph({ domain, events }: { domain: string; events: RuleTraceEvent[] }): React.JSX.Element {
 	const theme = useTheme();
 	const nodes = React.useMemo(() => buildTraceGraph(domain, events), [domain, events]);
-	const { placed, width, height } = React.useMemo(() => layoutGraph(nodes), [nodes]);
+	const { placed, width, height, laneX } = React.useMemo(() => layoutGraph(nodes), [nodes]);
+
+	/* When several upstream replies share one parent they are stacked in the
+	 * same lane. Their join lines must not run through the sibling boxes
+	 * below them (that reads as server -> server), so those joins leave via
+	 * a shared rail in the gap left of the lane. A lone upstream keeps the
+	 * direct bottom-center join. */
+	const stackedUpstreams = React.useMemo(() => {
+		const count = new Map<number, number>();
+		for (const n of nodes) {
+			if (n.kind === KIND_UPSTREAM) count.set(n.parent, (count.get(n.parent) ?? 0) + 1);
+		}
+		const stacked = new Set<number>();
+		for (const [i, n] of nodes.entries()) {
+			if (n.kind === KIND_UPSTREAM && (count.get(n.parent) ?? 0) > 1) stacked.add(i);
+		}
+		return stacked;
+	}, [nodes]);
 
 	const stroke = theme.palette.text.secondary;
 	const markerId = React.useId();
@@ -251,10 +276,18 @@ export function TraceGraph({ domain, events }: { domain: string; events: RuleTra
 			const target = placed[p.node.join];
 			const tx = centerX(target);
 			const joinRow = target.y - BAND_GAP / 2;
+			let d: string;
+			if (stackedUpstreams.has(i)) {
+				const railX = laneX[p.lane] - 26;
+				const midY = p.y + p.h / 2;
+				d = `M ${p.x} ${midY} L ${railX} ${midY} L ${railX} ${joinRow} L ${tx} ${joinRow}`;
+			} else {
+				d = `M ${cx} ${p.y + p.h} L ${cx} ${joinRow} L ${tx} ${joinRow}`;
+			}
 			edges.push(
 				<path
 					key={`j${i}`}
-					d={`M ${cx} ${p.y + p.h} L ${cx} ${joinRow} L ${tx} ${joinRow}`}
+					d={d}
 					fill="none"
 					stroke={stroke}
 					strokeWidth={1.4}
