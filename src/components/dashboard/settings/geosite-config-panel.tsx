@@ -226,8 +226,8 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 							<CircularProgress size={32} />
 						</Stack>
 					) : (
-						<Stack spacing={2} direction="row" alignItems="center">
-							<FormControl size="small" sx={{ minWidth: 240 }}>
+					<Stack direction="row" flexWrap="wrap" useFlexGap gap={2} alignItems="center">
+						<FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 240 } }}>
 								<InputLabel>{t("Select file...")}</InputLabel>
 								<Select value={selectedFile} label={t("Select file...")} onChange={handleFileChange}>
 									{files.map((file) => (
@@ -237,39 +237,43 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 									))}
 								</Select>
 							</FormControl>
-							{currentFile && (
-								<Stack spacing={1} direction="row" alignItems="center">
+						{currentFile && (
+							<Tooltip
+								title={t("Original address copied")}
+								open={copyTooltipOpen}
+								TransitionComponent={Fade}
+								TransitionProps={{ timeout: 600 }}
+								placement="top"
+							>
+								<Stack spacing={1} direction="row" alignItems="center" sx={{ minWidth: 0, flexWrap: "wrap" }} useFlexGap>
 									<Chip
 										label={currentFile.source === "local" ? t("Local") : t("Remote")}
 										size="small"
 										color={currentFile.source === "local" ? "success" : "warning"}
 										variant="outlined"
+										onClick={() => handleCopyPath(currentFile.path)}
+										sx={{ cursor: "pointer" }}
 									/>
-									<Tooltip
-										title={t("Copied!")}
-										open={copyTooltipOpen}
-										TransitionComponent={Fade}
-										TransitionProps={{ timeout: 600 }}
-										placement="top"
+									<Typography
+										variant="caption"
+										color="text.secondary"
+										sx={{
+											display: { xs: "none", sm: "block" },
+											minWidth: 0,
+											maxWidth: 400,
+											overflow: "hidden",
+											textOverflow: "ellipsis",
+											whiteSpace: "nowrap",
+											cursor: "pointer",
+											"&:hover": { color: "primary.main" },
+										}}
+										onClick={() => handleCopyPath(currentFile.path)}
 									>
-										<Typography
-											variant="caption"
-											color="text.secondary"
-											sx={{
-												maxWidth: 400,
-												overflow: "hidden",
-												textOverflow: "ellipsis",
-												whiteSpace: "nowrap",
-												cursor: "pointer",
-												"&:hover": { color: "primary.main" },
-											}}
-											onClick={() => handleCopyPath(currentFile.path)}
-										>
-											{currentFile.path}
-										</Typography>
-									</Tooltip>
+										{currentFile.path}
+									</Typography>
 								</Stack>
-							)}
+							</Tooltip>
+						)}
 							{isRemote && selectedFile && (
 								<Button
 									size="small"
@@ -277,12 +281,13 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 									startIcon={downloading ? <CircularProgress size={16} color="inherit" /> : <CloudDownloadOutlined />}
 									onClick={handleReloadFile}
 									disabled={downloading}
+									sx={{ flexShrink: 0 }}
 								>
 									{t("Update")}
 								</Button>
 							)}
 							{!fileLoading && content && (
-								<Typography variant="body2" color="text.secondary" sx={{ ml: "auto" }}>
+								<Typography variant="body2" color="text.secondary" sx={{ ml: { xs: 0, sm: "auto" } }}>
 									{content.split("\n").length - 3} {t("lines")}
 								</Typography>
 							)}

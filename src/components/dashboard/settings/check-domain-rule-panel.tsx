@@ -600,81 +600,90 @@ function CheckDomainRuleInner(): React.JSX.Element {
 			<CardContent>
 				<Stack spacing={2}>
 					{/* Search bar */}
-					<Stack spacing={1} direction="row" alignItems="center">
-						<TextField
-							select
-							size="small"
-							label={t("Record Type")}
-							value={qtype}
-							onChange={(e) => setQtype(e.target.value)}
-							sx={{ width: 150 }}
+					<Stack spacing={1}>
+						<Stack
+							spacing={1}
+							direction={{ xs: "column", sm: "row" }}
+							alignItems={{ xs: "stretch", sm: "center" }}
 						>
-							{RECORD_TYPES.map((rt) => (
-								<MenuItem key={rt} value={rt}>
-									{rt}
-								</MenuItem>
-							))}
-						</TextField>
-						<TextField
-							size="small"
-							placeholder={t("Enter a domain name to check which rule matches and how it resolves...")}
-							value={domain}
-							onChange={(e) => setDomain(e.target.value)}
-							onKeyDown={handleKeyDown}
-							sx={{ flex: 1, maxWidth: 560 }}
-							slotProps={{
-								htmlInput: {
-									autoComplete: "off",
-									autoFocus: true,
-								},
-							}}
-						/>
-						<Button
-							variant="contained"
-							startIcon={isLoading ? <CircularProgress size={16} color="inherit" /> : <SearchOutlined />}
-							onClick={handleSearch}
-							disabled={isLoading || !domain.trim()}
-						>
-							{t("Check")}
-						</Button>
-						<FormControlLabel
-							control={
-								<Checkbox
-									size="small"
-									checked={skipCache || queryAllServers}
-									disabled={queryAllServers}
-									onChange={(e) => setSkipCache(e.target.checked)}
-								/>
-							}
-							label={
-								<Tooltip title={t("Delete cached entries of the domain first, then re-query the servers")}>
-									<Typography variant="body2">{t("Clear cache")}</Typography>
-								</Tooltip>
-							}
-							sx={{ ml: 0.5 }}
-						/>
-						<FormControlLabel
-							control={
-								<Checkbox
-									size="small"
-									checked={queryAllServers}
-									onChange={(e) => {
-										setQueryAllServers(e.target.checked);
-										// Querying all servers always bypasses the cache;
-										// force-check "Skip cache" and lock it while active.
-										if (e.target.checked) {
-											setSkipCache(true);
-										}
-									}}
-								/>
-							}
-							label={
-								<Tooltip title={t("Force querying all servers in the group and clear the cached entries")}>
-									<Typography variant="body2">{t("Query all servers")}</Typography>
-								</Tooltip>
-							}
-							sx={{ ml: 0.5 }}
-						/>
+							<TextField
+								select
+								size="small"
+								label={t("Record Type")}
+								value={qtype}
+								onChange={(e) => setQtype(e.target.value)}
+								sx={{ width: { xs: "100%", sm: 150 }, flexShrink: 0 }}
+							>
+								{RECORD_TYPES.map((rt) => (
+									<MenuItem key={rt} value={rt}>
+										{rt}
+									</MenuItem>
+								))}
+							</TextField>
+							<TextField
+								size="small"
+								placeholder={t("Enter a domain name to check which rule matches and how it resolves...")}
+								value={domain}
+								onChange={(e) => setDomain(e.target.value)}
+								onKeyDown={handleKeyDown}
+								sx={{ flex: 1, minWidth: 0, maxWidth: 560 }}
+								slotProps={{
+									htmlInput: {
+										autoComplete: "off",
+										autoFocus: true,
+									},
+								}}
+							/>
+							<Button
+								variant="contained"
+								startIcon={isLoading ? <CircularProgress size={16} color="inherit" /> : <SearchOutlined />}
+								onClick={handleSearch}
+								disabled={isLoading || !domain.trim()}
+								sx={{ flexShrink: 0 }}
+							>
+								{t("Check")}
+							</Button>
+						</Stack>
+						<Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={{ xs: 0.5, sm: 1 }}>
+							<FormControlLabel
+								control={
+									<Checkbox
+										size="small"
+										checked={skipCache || queryAllServers}
+										disabled={queryAllServers}
+										onChange={(e) => setSkipCache(e.target.checked)}
+									/>
+								}
+								label={
+									<Tooltip title={t("Delete cached entries of the domain first, then re-query the servers")}>
+										<Typography variant="body2">{t("Clear cache")}</Typography>
+									</Tooltip>
+								}
+								sx={{ ml: 0 }}
+							/>
+							<FormControlLabel
+								control={
+									<Checkbox
+										size="small"
+										checked={queryAllServers}
+										onChange={(e) => {
+											setQueryAllServers(e.target.checked);
+											// Querying all servers always bypasses the cache;
+											// force-check "Skip cache" and lock it while active.
+											if (e.target.checked) {
+												setSkipCache(true);
+											}
+										}}
+									/>
+								}
+								label={
+									<Tooltip title={t("Force querying all servers in the group and clear the cached entries")}>
+										<Typography variant="body2">{t("Query all servers")}</Typography>
+									</Tooltip>
+								}
+								sx={{ ml: 0 }}
+							/>
+						</Stack>
 					</Stack>
 
 					{/* Loading */}
