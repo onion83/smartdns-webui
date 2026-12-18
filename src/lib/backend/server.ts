@@ -98,6 +98,14 @@ export interface TopDomainsResponse {
     domain_top_list: TopDomains[];
 }
 
+export interface DomainGroupQueryCountResponse {
+    domain_group_query_count: DomainGroupQueryCount[];
+}
+
+export interface DomainTypeQueryCountResponse {
+    domain_type_query_count: DomainTypeQueryCount[];
+}
+
 export interface TopClientsResponse {
     client_top_list: TopClients[];
 }
@@ -132,6 +140,16 @@ export interface TopDomains {
     query_count: number,
     timestamp_start: number,
     timestamp_end: number,
+}
+
+export interface DomainGroupQueryCount {
+    group: string,
+    query_count: number,
+}
+
+export interface DomainTypeQueryCount {
+    domain_type: number,
+    query_count: number,
 }
 
 export interface LoginToken {
@@ -230,6 +248,29 @@ export interface HourlyQueryCountResponse {
     query_timestamp: number;
 }
 
+export interface QueryLatencySeries {
+    group: string;
+    median_latency: (number | null)[];
+    query_count: (number | null)[];
+}
+
+export interface HourlyQueryLatencyResponse {
+    hours: string[];
+    series: QueryLatencySeries[];
+    query_timestamp: number;
+}
+
+export interface ReplyCodeSeries {
+    reply_code: number;
+    counts: number[];
+}
+
+export interface HourlyReplyCodeStatsResponse {
+    hours: string[];
+    series: ReplyCodeSeries[];
+    query_timestamp: number;
+}
+
 export interface DailyQueryCount {
     day: string;
     query_count: number;
@@ -311,6 +352,49 @@ export interface GeositeListResponse {
 export interface GeositeDownloadResponse {
     message: string;
     file?: GeositeFileInfo;
+}
+
+export interface DatabaseInfo {
+    db_path: string;
+    db_size: number;
+    record_count: number;
+}
+
+export interface DatabaseBackupResult {
+    file_path: string;
+    file_size: number;
+}
+
+export interface DatabaseBackupFile {
+    file_name: string;
+    file_size: number;
+}
+
+export interface DatabaseBackupListResponse {
+    backups: DatabaseBackupFile[];
+}
+
+export interface DatabaseCleanupResult {
+    deleted_total_count: number;
+    deleted_domain_count: number;
+    deleted_hourly_count: number;
+    deleted_daily_count: number;
+}
+
+export interface DatabaseVacuumResult {
+    size_before: number;
+    size_after: number;
+    reclaimed: number;
+}
+
+export interface DatabaseRecalculateResult {
+    total_query_count: number;
+    blocked_query_count: number;
+    failed_query_count: number;
+    hourly_bucket_count: number;
+    daily_bucket_count: number;
+    top_domain_count: number;
+    top_client_count: number;
 }
 
 export interface DnsServerQueryResult {
@@ -642,6 +726,32 @@ class SmartDNSAPI {
         return { data: ret.data.domain_top_list };
     }
 
+    async GetDomainGroupQueryCount(): Promise<{ error?: ServerError, data?: DomainGroupQueryCount[] }> {
+        const ret = await this.server.fetch<DomainGroupQueryCountResponse>('/api/stats/domain-group-query-count', 'GET', {}, {});
+        if (ret.error) {
+            return { error: ret.error };
+        }
+
+        if (!ret.data) {
+            return { error: 'No data' };
+        }
+
+        return { data: ret.data.domain_group_query_count };
+    }
+
+    async GetDomainTypeQueryCount(): Promise<{ error?: ServerError, data?: DomainTypeQueryCount[] }> {
+        const ret = await this.server.fetch<DomainTypeQueryCountResponse>('/api/stats/domain-type-query-count', 'GET', {}, {});
+        if (ret.error) {
+            return { error: ret.error };
+        }
+
+        if (!ret.data) {
+            return { error: 'No data' };
+        }
+
+        return { data: ret.data.domain_type_query_count };
+    }
+
     async GetSettings(): Promise<{ error?: ServerError, data?: Settings | null }> {
         const ret = await this.server.fetch<Settings>('/api/config/settings', 'GET', {}, {});
 
@@ -686,8 +796,37 @@ class SmartDNSAPI {
         return ret;
     }
 
-    async GetHourlyQueryCount(): Promise<{ error?: ServerError, data?: HourlyQueryCountResponse | null }> {
-        const ret = await this.server.fetch<HourlyQueryCountResponse>('/api/stats/hourly-query-count', 'GET', {}, {});
+    async GetHourlyQueryCount(pastHours?: number): Promise<{ error?: ServerError, data?: HourlyQueryCountResponse | null }> {
+        const path = pastHours === undefined
+            ? '/api/stats/hourly-query-count'
+            : `/api/stats/hourly-query-count?past_hours=${pastHours}`;
+        const ret = await this.server.fetch<HourlyQueryCountResponse>(path, 'GET', {}, {});
+        if (ret.error) {
+            return { error: ret.error };
+        }
+
+        if (!ret.data) {
+            return { error: 'No data' };
+        }
+
+        return { data: ret.data };
+    }
+
+    async GetHourlyReplyCodeStats(): Promise<{ error?: ServerError, data?: HourlyReplyCodeStatsResponse | null }> {
+        const ret = await this.server.fetch<HourlyReplyCodeStatsResponse>('/api/stats/hourly-reply-code-stats', 'GET', {}, {});
+        if (ret.error) {
+            return { error: ret.error };
+        }
+
+        if (!ret.data) {
+            return { error: 'No data' };
+        }
+
+        return { data: ret.data };
+    }
+
+    async GetHourlyQueryLatency(): Promise<{ error?: ServerError, data?: HourlyQueryLatencyResponse | null }> {
+        const ret = await this.server.fetch<HourlyQueryLatencyResponse>('/api/stats/hourly-query-latency', 'GET', {}, {});
         if (ret.error) {
             return { error: ret.error };
         }
@@ -783,6 +922,41 @@ class SmartDNSAPI {
     async DownloadGeositeFiles(): Promise<{ error?: ServerError, data?: GeositeDownloadResponse | null }> {
         const ret = await this.server.fetch<GeositeDownloadResponse>('/api/config/geosite/download', 'POST', {}, {});
         return ret;
+    }
+
+    async GetDatabaseInfo(): Promise<{ error?: ServerError, data?: DatabaseInfo | null }> {
+        return this.server.fetch<DatabaseInfo>('/api/database/info', 'GET', {}, {});
+    }
+
+    async BackupDatabase(): Promise<{ error?: ServerError, data?: DatabaseBackupResult | null }> {
+        return this.server.fetch<DatabaseBackupResult>('/api/database/backup', 'POST', {}, {});
+    }
+
+    async GetDatabaseBackups(): Promise<{ error?: ServerError, data?: DatabaseBackupFile[] | null }> {
+        const ret = await this.server.fetch<DatabaseBackupListResponse>('/api/database/backups', 'GET', {}, {});
+        if (ret.error) {
+            return { error: ret.error };
+        }
+        if (!ret.data) {
+            return { error: 'No data' };
+        }
+        return { data: ret.data.backups };
+    }
+
+    async DeleteDatabaseBackup(fileName: string): Promise<{ error?: ServerError, data?: null }> {
+        return this.server.fetch<null>(`/api/database/backups/${encodeURIComponent(fileName)}`, 'DELETE', {}, {});
+    }
+
+    async CleanupDatabase(retentionDays: number): Promise<{ error?: ServerError, data?: DatabaseCleanupResult | null }> {
+        return this.server.fetch<DatabaseCleanupResult>('/api/database/cleanup', 'POST', {}, { retention_days: retentionDays });
+    }
+
+    async VacuumDatabase(): Promise<{ error?: ServerError, data?: DatabaseVacuumResult | null }> {
+        return this.server.fetch<DatabaseVacuumResult>('/api/database/vacuum', 'POST', {}, {});
+    }
+
+    async RecalculateDatabaseStatistics(): Promise<{ error?: ServerError, data?: DatabaseRecalculateResult | null }> {
+        return this.server.fetch<DatabaseRecalculateResult>('/api/database/recalculate', 'POST', {}, {});
     }
 }
 

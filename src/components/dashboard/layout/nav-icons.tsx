@@ -1,4 +1,4 @@
-import { ArticleOutlined, SettingsOutlined, DnsOutlined, type SvgIconComponent, QueryStatsOutlined, EventNoteOutlined, TerminalOutlined, DevicesOutlined, PublicOutlined, TroubleshootOutlined } from '@mui/icons-material';
+import { ArticleOutlined, SettingsOutlined, DnsOutlined, type SvgIconComponent, QueryStatsOutlined, EventNoteOutlined, TerminalOutlined, DevicesOutlined, PublicOutlined, StorageOutlined, TroubleshootOutlined } from '@mui/icons-material';
 
 export const navIcons = {
   'QueryStats': QueryStatsOutlined,
@@ -9,5 +9,6 @@ export const navIcons = {
   'Settings': SettingsOutlined,
   'Terminal': TerminalOutlined,
   'Public': PublicOutlined,
+  'Storage': StorageOutlined,
   'Troubleshoot': TroubleshootOutlined,
 } as Record<string, SvgIconComponent>;

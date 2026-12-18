@@ -47,3 +47,32 @@ body {
   right: 20px;
   color: rgba(0, 0, 0, 0.08);
 }
+/* Draggable dashboard grid */
+.dashboard-drag-layout .react-grid-item {
+  transition: all 200ms ease;
+}
+
+.dashboard-drag-layout .react-grid-item.react-draggable-dragging {
+  transition: none;
+  z-index: 20;
+}
+
+.dashboard-drag-layout .react-grid-item > div {
+  height: 100%;
+}
+
+.dashboard-drag-layout .MuiCardHeader-root {
+  cursor: grab;
+  user-select: none;
+}
+
+.dashboard-drag-layout .react-grid-item.react-draggable-dragging .MuiCardHeader-root {
+  cursor: grabbing;
+}
+
+.dashboard-drag-layout .react-grid-placeholder {
+  background: var(--mui-palette-primary-main);
+  opacity: 0.18;
+  border-radius: 8px;
+  transition-duration: 100ms;
+}

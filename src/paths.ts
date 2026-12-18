@@ -8,6 +8,7 @@ export const paths = {
     clients: '/dashboard/clients',
     settings: '/dashboard/settings',
     geosite: '/dashboard/geosite',
+    database: '/dashboard/database',
     ruleChecker: '/dashboard/rule-checker',
     log: '/dashboard/log',
     term: '/dashboard/term',

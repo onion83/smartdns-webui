@@ -212,7 +212,7 @@ export function MetricsCards(): React.JSX.Element {
                     <Alert severity="error">{t("Server request processing has been suspended, please check whether there is enough disk space.")}</Alert>
                 </Box>
             </Grid> : null}
-            <Grid container spacing={2} sx={{ height: '100%', width: 'calc(100%)' }}>
+            <Grid container spacing={2} sx={{ width: 'calc(100%)' }}>
                 {totalCards.map((card, _index) => (
                     <Grid size={{ lg: 4, xl: 2, md: 4, xs: 6 }} key={card.accessor}>
                         <MetricsCard title={card.title}

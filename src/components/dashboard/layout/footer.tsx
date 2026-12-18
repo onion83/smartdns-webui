@@ -7,7 +7,11 @@ function CopyRight(): React.JSX.Element {
   const { t } = useTranslation();
   return (
     <Typography variant="body2" color="textSecondary" align="center">
-      {t('Copyright')} © {new Date().getFullYear()} {t('Nick Peng. All rights reserved.')}
+      {t('Copyright')} © {new Date().getFullYear()} {t('Nick Peng. All rights reserved.')} |{' '}
+      {t('Enhanced by project')}{' '}
+      <Link href="https://github.com/onion83/smartdns-pro-max" color="inherit" target="_blank" rel="noopener noreferrer">
+        smartdns-pro-max
+      </Link>
     </Typography>
   );
 }

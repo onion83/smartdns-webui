@@ -2,10 +2,11 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import { useTheme, type SxProps } from '@mui/material/styles';
+import { useColorScheme, useTheme, type SxProps } from '@mui/material/styles';
 import { smartdnsServer } from '@/lib/backend/server';
 import type { DailyQueryCountResponse } from '@/lib/backend/server';
 import { useUser } from '@/hooks/use-user';
+import { chartGridColor } from '@/lib/chart-colors';
 import { CardLoading } from './card-loading';
 import { type ActiveElement, Chart, type ChartEvent, registerables } from 'chart.js';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +31,8 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
   const { t } = useTranslation();
   const router = useRouter();
   const theme = useTheme();
+  const { colorScheme } = useColorScheme();
+  const gridColor = chartGridColor(colorScheme);
   const myChartRef = React.useRef<Chart<'line'> | null>(null);
   const [isRangeReady, setIsRangeReady] = React.useState(false);
   const [selectedRange, setSelectedRange] = React.useState<{ start: number, end: number } | null>(null);
@@ -38,6 +41,7 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
     setTitle("Daily Query Count");
     setTitleAction(
       <IconButton
+        sx={{ p: '1px' }}
         onClick={(): void => {
           const queryCountList = queryCount.daily_query_count;
           const queryTimestamp = queryCount.query_timestamp;
@@ -146,7 +150,11 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
         scales: {
           x: {
             reverse: true,
-          }
+            grid: { color: gridColor },
+          },
+          y: {
+            grid: { color: gridColor },
+          },
         },
         layout: {
           padding: {
