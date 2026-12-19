@@ -86,7 +86,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 		queryFn: () => smartdnsServer.GetGeositeList(),
 	});
 
-	const files = useMemo(() => (listData?.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name)), [listData?.data]);
+	const files = useMemo(() => [...(listData?.data ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [listData?.data]);
 
 	const [selectedFile, setSelectedFile] = React.useState("");
 	const [content, setContent] = React.useState("");

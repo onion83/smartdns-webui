@@ -272,88 +272,56 @@ export function TerminalTable(): React.JSX.Element {
       sockRef.current = null;
     }
 
-    window.addEventListener('resize', () => {
+    const handleWindowResize = (): void => {
       addonfit.fit();
       setWinSize(term.cols, term.rows);
-    })
-
-    window.addEventListener('beforeunload', () => {
+    };
+    const handleBeforeUnload = (): void => {
       sockRef.current?.close();
       sockRef.current = null;
-    })
+    };
+    window.addEventListener('resize', handleWindowResize);
+    window.addEventListener('beforeunload', handleBeforeUnload);
 
-    terminalRef.current?.addEventListener('touchstart', (eventStart: TouchEvent) => {
-      const touch = eventStart.touches[0];
-      const startY = touch.clientY;
-      let isScrolling = false;
-
-      if (!terminalRef.current) {
+    // Touch scrolling: register move/end once per touch and always remove
+    // the exact same handler references, otherwise listeners accumulate and
+    // every swipe scrolls further than the last.
+    const terminalElement = terminalRef.current;
+    let touchStartY = 0;
+    let touchScrolling = false;
+    const handleTouchMove = (eventMove: TouchEvent): void => {
+      eventMove.preventDefault();
+      eventMove.stopPropagation();
+      const diffY = touchStartY - eventMove.touches[0].clientY;
+      if (diffY === 0 || !termRef.current) {
         return;
       }
-
-      if (!termRef.current) {
+      termRef.current.scrollLines(diffY > 0 ? -Math.ceil(diffY / 30) : Math.ceil(-diffY / 30));
+      touchScrolling = true;
+    };
+    const handleTouchEnd = (eventEnd: TouchEvent): void => {
+      eventEnd.preventDefault();
+      eventEnd.stopPropagation();
+      terminalElement?.removeEventListener('touchmove', handleTouchMove);
+      terminalElement?.removeEventListener('touchend', handleTouchEnd);
+      terminalElement?.removeEventListener('touchcancel', handleTouchEnd);
+      if (!touchScrolling) {
+        termRef.current?.focus();
+      }
+    };
+    const handleTouchStart = (eventStart: TouchEvent): void => {
+      if (!terminalElement || !termRef.current) {
         return;
       }
-
       eventStart.preventDefault();
       eventStart.stopPropagation();
-
-      terminalRef.current?.addEventListener('touchmove', (eventMove: TouchEvent) => {
-        eventMove.preventDefault();
-        eventMove.stopPropagation();
-        const touchMove = eventMove.touches[0];
-        const endY = touchMove.clientY;
-        const diffY = startY - endY;
-        if (!terminalRef.current) {
-          return;
-        }
-
-        if (!termRef.current) {
-          return;
-        }
-
-        if (diffY === 0) {
-          return;
-        }
-
-        if (diffY > 0) {
-          termRef.current.scrollLines(-Math.ceil(diffY / 30));
-        } else if (diffY < 0) {
-          termRef.current.scrollLines(Math.ceil(-diffY / 30));
-        }
-
-        isScrolling = true;
-      });
-
-      const handleTerminalTouchStart = (_eventEnd: TouchEvent): void => {
-        // NOOP
-      }
-
-      const handleTerminalTouchMove = (_eventEnd: TouchEvent): void => {
-        // NOOP
-      }
-
-      const handleTerminalTouchEnd = (_eventEnd: TouchEvent): void => {
-        // NOOP
-      }
-
-      terminalRef.current?.addEventListener('touchend', (eventEnd: TouchEvent) => {
-        eventEnd.preventDefault();
-        eventEnd.stopPropagation();
-        terminalRef.current?.removeEventListener('touchstart', handleTerminalTouchStart);
-        terminalRef.current?.removeEventListener('touchmove', handleTerminalTouchMove);
-        terminalRef.current?.removeEventListener('touchend', handleTerminalTouchEnd);
-
-        if (!termRef.current) {
-          return;
-        }
-
-        if (isScrolling) {
-          return;
-        }
-        termRef.current.focus();
-      });
-    })
+      touchStartY = eventStart.touches[0].clientY;
+      touchScrolling = false;
+      terminalElement.addEventListener('touchmove', handleTouchMove);
+      terminalElement.addEventListener('touchend', handleTouchEnd);
+      terminalElement.addEventListener('touchcancel', handleTouchEnd);
+    };
+    terminalElement?.addEventListener('touchstart', handleTouchStart);
 
     const refreshWinSize = (): void => {
       if (!termRef.current) {
@@ -433,6 +401,12 @@ export function TerminalTable(): React.JSX.Element {
     }
 
     return () => {
+      window.removeEventListener('resize', handleWindowResize);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      terminalElement?.removeEventListener('touchstart', handleTouchStart);
+      terminalElement?.removeEventListener('touchmove', handleTouchMove);
+      terminalElement?.removeEventListener('touchend', handleTouchEnd);
+      terminalElement?.removeEventListener('touchcancel', handleTouchEnd);
       socketSetBackgroupd();
       const strXterm = addonserialize.serialize();
       if (strXterm) {

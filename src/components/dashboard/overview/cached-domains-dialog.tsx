@@ -11,6 +11,7 @@ import { HintTooltip } from '@/components/common/hint-tooltip';
 import { useSnackbar } from 'notistack';
 import { t } from 'i18next';
 import { smartdnsServer } from '@/lib/backend/server';
+import { storageGet, storageSet } from '@/lib/storage';
 import type { CachedDomainInfo } from '@/lib/backend/server';
 
 interface CachedDomainsDialogProps {
@@ -27,13 +28,13 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
     const [searchTerm, setSearchTerm] = React.useState('');
     const [page, setPage] = React.useState(1);
     const [rowsPerPage, setRowsPerPage] = React.useState(() => {
-        const saved = localStorage.getItem('cachedDomainsRowsPerPage');
+        const saved = storageGet('cachedDomainsRowsPerPage');
         const parsed = saved ? Number.parseInt(saved, 10) : 20;
         return [10, 20, 50, 100].includes(parsed) ? parsed : 20;
     });
 
     React.useEffect(() => {
-        localStorage.setItem('cachedDomainsRowsPerPage', rowsPerPage.toString());
+        storageSet('cachedDomainsRowsPerPage', rowsPerPage.toString());
     }, [rowsPerPage]);
 
     const handleSort = (property: typeof orderBy) => {

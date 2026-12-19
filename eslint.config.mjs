@@ -67,6 +67,11 @@ export default [
   {
     rules: {
       "unicorn/prevent-abbreviations": "off",
+      // iOS 15 / Safari < 16 has no Array#toSorted (ES2023) and early
+      // 15.x has no Array#at (ES2022); these rules push code that crashes
+      // the dashboard on old iPads. tsconfig lib is pinned to es2021 too.
+      "unicorn/no-array-sort": "off",
+      "unicorn/prefer-at": "off",
       "unicorn/no-null": "off",
       "unicorn/no-nested-ternary": "off",
       "unicorn/no-array-reduce": "off",

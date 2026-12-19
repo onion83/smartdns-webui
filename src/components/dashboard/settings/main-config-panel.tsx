@@ -58,6 +58,9 @@ function MainConfigPanelInner(): React.JSX.Element {
 	});
 
 	const serverContent = fileData?.data?.content ?? "";
+	// An empty file is valid content; distinguish "loaded and empty" from
+	// "not loaded yet" by the presence of data, not by content truthiness.
+	const serverContentLoaded = fileData?.data !== null && fileData?.data !== undefined;
 	const [content, setContent] = React.useState("");
 	const [contentPath, setContentPath] = React.useState<string | null>(null);
 	const [savedContent, setSavedContent] = React.useState("");
@@ -69,7 +72,7 @@ function MainConfigPanelInner(): React.JSX.Element {
 	// When new file content arrives (and loading is done), update editor and track which file it belongs to
 	// Guard with !isLoadingContent to prevent stale content from being applied during file switch
 	React.useEffect(() => {
-		if (!isLoadingContent && serverContent && selectedPath) {
+		if (!isLoadingContent && serverContentLoaded && selectedPath) {
 			setContent(serverContent);
 			setContentPath(selectedPath);
 			setSavedContent(serverContent);
@@ -78,7 +81,7 @@ function MainConfigPanelInner(): React.JSX.Element {
 			}
 			setSaveError("");
 		}
-	}, [serverContent, selectedPath, isLoadingContent, contentPath]);
+	}, [serverContent, serverContentLoaded, selectedPath, isLoadingContent, contentPath]);
 
 	// Only consider modified when content differs from last saved/loaded content
 	const isModified = contentPath === selectedPath && content !== savedContent;

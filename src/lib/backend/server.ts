@@ -866,7 +866,7 @@ class SmartDNSAPI {
     }
 
     async GetWhois(domain: string): Promise<{ error?: ServerError, data?: WhoIS | null }> {
-        const ret = await this.server.fetch<WhoIS>(`/api/whois?domain=${domain}`, 'GET', {}, {});
+        const ret = await this.server.fetch<WhoIS>(`/api/whois?domain=${encodeURIComponent(domain)}`, 'GET', {}, {});
         return ret;
     }
 

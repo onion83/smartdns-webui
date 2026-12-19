@@ -122,6 +122,7 @@ export function MetricsCards(): React.JSX.Element {
     const reconnectTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
     const socketRef = React.useRef<WebSocket | null>(null);
     const doClose = React.useRef<boolean>(false);
+    const reconnectAttemptRef = React.useRef<number>(0);
     const { enqueueSnackbar } = useSnackbar();
     const router = useRouter();
     const [isSuspended, setIsSuspended] = React.useState<boolean>(false);
@@ -152,6 +153,7 @@ export function MetricsCards(): React.JSX.Element {
         const socket = new WebSocket(`${protocol}://${window.location.host}/api/stats/metrics`);
         socketRef.current = socket;
         socket.onopen = () => {
+            reconnectAttemptRef.current = 0;
             setLoading(false);
         }
 
@@ -172,10 +174,14 @@ export function MetricsCards(): React.JSX.Element {
                 return;
             }
 
+            // Exponential backoff capped at 60s so a dead backend is not
+            // hammered every 3 seconds by every open dashboard.
+            const delay = Math.min(3000 * 2 ** reconnectAttemptRef.current, 60000);
+            reconnectAttemptRef.current += 1;
             reconnectTimeoutRef.current = setTimeout(function reconnect() {
                 close();
                 connectRef.current();
-            }, 3000);
+            }, delay);
         }
     }, []);
 

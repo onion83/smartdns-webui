@@ -32,7 +32,10 @@ const schema = zod.object({
 type Values = zod.infer<typeof schema>;
 
 const COOKIE_KEY_USERNAME = 'smartdns_remember_user';
-const COOKIE_KEY_PASSWORD = 'smartdns_remember_pass';
+// Legacy cookie that stored the plaintext password. Never write it again;
+// remove it wherever it may still exist. Password remembering belongs to
+// the browser's password manager (see autoComplete below), not a JS cookie.
+const LEGACY_COOKIE_KEY_PASSWORD = 'smartdns_remember_pass';
 const COOKIE_MAX_AGE_DAYS = 365;
 
 async function setupUserSettings(settings: Settings): Promise<void> {
@@ -64,13 +67,13 @@ export function SignInForm(): React.JSX.Element {
     resolver: zodResolver(schema),
   });
 
-  // Load saved credentials from cookies on mount
+  // Load the remembered username on mount; purge any legacy password cookie.
   React.useEffect(() => {
+    Cookies.remove(LEGACY_COOKIE_KEY_PASSWORD);
     const savedUser = Cookies.get(COOKIE_KEY_USERNAME);
-    const savedPass = Cookies.get(COOKIE_KEY_PASSWORD);
     if (savedUser) {
       setRememberMe(true);
-      reset({ username: savedUser, password: savedPass ?? '' });
+      reset({ username: savedUser, password: '' });
     }
   }, [reset]);
 
@@ -78,20 +81,20 @@ export function SignInForm(): React.JSX.Element {
     async (values: Values): Promise<void> => {
       setIsPending(true);
 
-      if (rememberMe) {
-        Cookies.set(COOKIE_KEY_USERNAME, values.username, { expires: COOKIE_MAX_AGE_DAYS, sameSite: 'lax' });
-        Cookies.set(COOKIE_KEY_PASSWORD, values.password, { expires: COOKIE_MAX_AGE_DAYS, sameSite: 'lax' });
-      } else {
-        Cookies.remove(COOKIE_KEY_USERNAME);
-        Cookies.remove(COOKIE_KEY_PASSWORD);
-      }
-
       const { error } = await authClient.signInWithPassword(values);
 
       if (error) {
         setError('root', { type: 'server', message: t(smartdnsServer.getErrorMessage(error)) });
         setIsPending(false);
         return;
+      }
+
+      // Remember only the username, and only after a successful sign-in.
+      Cookies.remove(LEGACY_COOKIE_KEY_PASSWORD);
+      if (rememberMe) {
+        Cookies.set(COOKIE_KEY_USERNAME, values.username, { expires: COOKIE_MAX_AGE_DAYS, sameSite: 'lax' });
+      } else {
+        Cookies.remove(COOKIE_KEY_USERNAME);
       }
 
       await smartdnsServer.GetSettings().then(async (settings) => {
@@ -136,7 +139,7 @@ export function SignInForm(): React.JSX.Element {
             render={({ field }) => (
               <FormControl error={Boolean(errors.username)}>
                 <InputLabel>{t('Username')}</InputLabel>
-                <OutlinedInput {...field} label="Username" type="username" />
+                <OutlinedInput {...field} autoComplete="username" label={t('Username')} type="text" />
                 {errors.username ? <FormHelperText>{t(errors.username.message ?? '')}</FormHelperText> : null}
               </FormControl>
             )}
@@ -166,7 +169,8 @@ export function SignInForm(): React.JSX.Element {
                       />
                     )
                   }
-                  label="Password"
+                  autoComplete="current-password"
+                  label={t('Password')}
                   type={showPassword ? 'text' : 'password'}
                 />
                 {errors.password ? <FormHelperText>{t(errors.password.message ?? '')}</FormHelperText> : null}
@@ -185,7 +189,7 @@ export function SignInForm(): React.JSX.Element {
                     setRememberMe(checked);
                     if (!checked) {
                       Cookies.remove(COOKIE_KEY_USERNAME);
-                      Cookies.remove(COOKIE_KEY_PASSWORD);
+                      Cookies.remove(LEGACY_COOKIE_KEY_PASSWORD);
                     }
                   }}
                   size="small"

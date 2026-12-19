@@ -53,7 +53,7 @@ function buildSlices(types: DomainTypeQueryCount[], otherLabel: string): TypeSli
       label: getDomainTypeName(item.domain_type),
       count: item.query_count,
     }))
-    .toSorted((a: TypeSlice, b: TypeSlice) => b.count - a.count);
+    .sort((a: TypeSlice, b: TypeSlice) => b.count - a.count);
 
   const top = sorted.slice(0, TOP_N);
   const rest = sorted.slice(TOP_N);

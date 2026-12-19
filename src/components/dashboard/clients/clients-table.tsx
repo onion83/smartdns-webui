@@ -27,6 +27,7 @@ import {
 } from '@tanstack/react-query';
 
 import { type ClientList, type QueryClientsParams, smartdnsServer } from '@/lib/backend/server';
+import { storageGet, storageRemove, storageSet } from '@/lib/storage';
 import { useUser } from '@/hooks/use-user';
 import { useTranslation } from 'react-i18next';
 import { MRT_Localization_EN } from 'material-react-table/locales/en';
@@ -56,9 +57,9 @@ function TableClients(): React.JSX.Element {
   const COLUMN_SIZING_KEY = 'clients-table-column-sizing';
   const PAGINATION_KEY = 'clients-table-pagination';
 
-  const savedColumnVisibility = localStorage.getItem(COLUMN_VISIBILITY_KEY);
-  const savedColumnSizing = localStorage.getItem(COLUMN_SIZING_KEY);
-  const savedPagination = localStorage.getItem(PAGINATION_KEY);
+  const savedColumnVisibility = storageGet(COLUMN_VISIBILITY_KEY);
+  const savedColumnSizing = storageGet(COLUMN_SIZING_KEY);
+  const savedPagination = storageGet(PAGINATION_KEY);
 
   let jsonParsedColumnVisibility: Record<string, boolean> = {};
   let jsonParsedColumnSizing: Record<string, number> = {};
@@ -69,7 +70,7 @@ function TableClients(): React.JSX.Element {
       jsonParsedColumnVisibility = JSON.parse(savedColumnVisibility) as Record<string, boolean>;
     }
   } catch {
-    localStorage.removeItem(COLUMN_VISIBILITY_KEY);
+    storageRemove(COLUMN_VISIBILITY_KEY);
     jsonParsedColumnVisibility = {};
   }
 
@@ -78,7 +79,7 @@ function TableClients(): React.JSX.Element {
       jsonParsedColumnSizing = JSON.parse(savedColumnSizing) as Record<string, number>;
     }
   } catch {
-    localStorage.removeItem(COLUMN_SIZING_KEY);
+    storageRemove(COLUMN_SIZING_KEY);
     jsonParsedColumnSizing = {};
   }
 
@@ -87,7 +88,7 @@ function TableClients(): React.JSX.Element {
       jsonParsedPagination = JSON.parse(savedPagination) as MRTPaginationState;
     }
   } catch {
-    localStorage.removeItem(PAGINATION_KEY);
+    storageRemove(PAGINATION_KEY);
     jsonParsedPagination = { pageIndex: 0, pageSize: 10 };
   }
 
@@ -269,7 +270,7 @@ function TableClients(): React.JSX.Element {
       if (data.data.total_count > 0 && data.data.client_list.length > 0) {
         const newPageCursor: PageCursor = {
           firstID: data.data.client_list[0].id,
-          lastID: data.data.client_list.at(-1)!.id,
+          lastID: data.data.client_list[data.data.client_list.length - 1].id,
           pageNumber: currentPageNumber + 1,
         };
 
@@ -396,7 +397,7 @@ function TableClients(): React.JSX.Element {
           ? updaterOrValue(pagination)
           : updaterOrValue;
       setPagination(newPagination);
-      localStorage.setItem(PAGINATION_KEY, JSON.stringify(newPagination));
+      storageSet(PAGINATION_KEY, JSON.stringify(newPagination));
     },
     onSortingChange: setSorting,
     onColumnVisibilityChange: (updaterOrValue) => {
@@ -405,7 +406,7 @@ function TableClients(): React.JSX.Element {
               typeof updaterOrValue === 'function'
                   ? updaterOrValue(prev)
                   : updaterOrValue;
-          localStorage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(newVisibility));
+          storageSet(COLUMN_VISIBILITY_KEY, JSON.stringify(newVisibility));
           return newVisibility;
         });
     },
@@ -415,7 +416,7 @@ function TableClients(): React.JSX.Element {
             typeof updaterOrValue === 'function'
               ? updaterOrValue(prev)
               : updaterOrValue;
-          localStorage.setItem(COLUMN_SIZING_KEY, JSON.stringify(newSizing));
+          storageSet(COLUMN_SIZING_KEY, JSON.stringify(newSizing));
           return newSizing;
         });
     },

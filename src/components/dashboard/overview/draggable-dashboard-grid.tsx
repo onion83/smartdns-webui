@@ -287,7 +287,7 @@ function buildCompactDragLayouts(
     return result;
   }
   const compactHeight = (entry: LayoutItem): number => rows.get(entry.i) ?? 72;
-  const ordered = items.toSorted((a, b) => a.y - b.y || a.x - b.x);
+  const ordered = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
 
   const compactRows = new Map<string, number>();
   let cursor = 0;
@@ -365,7 +365,7 @@ function restoreHeightsAfterDrag(original: ResponsiveLayouts, dropped: Responsiv
   if (!droppedXs || !result.xs) {
     return result;
   }
-  const order = droppedXs.toSorted((a, b) => a.y - b.y || a.x - b.x).map((entry) => entry.i);
+  const order = [...droppedXs].sort((a, b) => a.y - b.y || a.x - b.x).map((entry) => entry.i);
   const pinnedOrder = ["metrics", ...order.filter((id) => id !== "metrics")];
   const originalItems = pinMetrics(result.xs) ?? [];
   const byId = new Map(originalItems.map((entry) => [entry.i, entry]));
@@ -396,10 +396,10 @@ function isLayoutItem(value: unknown): value is LayoutItem {
   const candidate = value as Partial<LayoutItem>;
   return (
     typeof candidate.i === "string" &&
-    typeof candidate.x === "number" &&
-    typeof candidate.y === "number" &&
-    typeof candidate.w === "number" &&
-    typeof candidate.h === "number"
+    typeof candidate.x === "number" && Number.isFinite(candidate.x) &&
+    typeof candidate.y === "number" && Number.isFinite(candidate.y) &&
+    typeof candidate.w === "number" && Number.isFinite(candidate.w) &&
+    typeof candidate.h === "number" && Number.isFinite(candidate.h)
   );
 }
 
@@ -428,12 +428,14 @@ function mergeLayouts(saved: unknown): ResponsiveLayouts {
       }
       const index = merged.findIndex((entry) => entry.i === savedItem.i);
       if (index !== -1) {
+        // Clamp to sane ranges: a corrupted or hand-edited saved layout
+        // must not be able to park a card off-grid until manual reset.
         merged[index] = {
           ...merged[index],
-          x: savedItem.x,
-          y: savedItem.y,
-          w: savedItem.w,
-          h: savedItem.h,
+          x: Math.min(Math.max(Math.round(savedItem.x), 0), 11),
+          y: Math.min(Math.max(savedItem.y, 0), 100000),
+          w: Math.min(Math.max(Math.round(savedItem.w), 1), 12),
+          h: Math.min(Math.max(savedItem.h, 1), 10000),
         };
       }
     }
@@ -648,11 +650,18 @@ export function DraggableDashboardGrid(): React.JSX.Element {
         }
       }
     };
-    const mutations = new MutationObserver(bind);
+    // Chart refreshes mutate the subtree constantly; debounce the rebind
+    // so observer churn does not scale with DOM activity.
+    let bindTimer: number | undefined;
+    const mutations = new MutationObserver(() => {
+      window.clearTimeout(bindTimer);
+      bindTimer = window.setTimeout(bind, 100);
+    });
     mutations.observe(layout, { childList: true, subtree: true });
     bind();
     measureAll();
     return (): void => {
+      window.clearTimeout(bindTimer);
       observer?.disconnect();
       mutations.disconnect();
     };
@@ -772,8 +781,8 @@ export function DraggableDashboardGrid(): React.JSX.Element {
     preDragLayoutsRef.current = cloneLayouts(effectiveLayouts);
     compactDragRef.current = {
       rows,
-      order: (effectiveLayouts.xs ?? [])
-        .toSorted((a, b) => a.y - b.y || a.x - b.x)
+      order: [...(effectiveLayouts.xs ?? [])]
+        .sort((a, b) => a.y - b.y || a.x - b.x)
         .map((entry) => entry.i),
       startRow: compactLayouts.xs?.reduce((min, entry) => Math.min(min, entry.y), Infinity) ?? 0,
     };

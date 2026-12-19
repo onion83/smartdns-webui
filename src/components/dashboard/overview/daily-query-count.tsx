@@ -202,16 +202,22 @@ export function DailyQueryCountCard(): React.JSX.Element {
   const isMounted = React.useRef(true);
 
   React.useEffect(() => {
+    isMounted.current = true;
+    let retryTimer: number | undefined;
     const fetchData = async (): Promise<void> => {
       if (!isMounted.current) {
         return;
       }
 
       const data = await smartdnsServer.GetDailyQueryCount();
+      if (!isMounted.current) {
+        return;
+      }
       if (data.error) {
         await checkSessionError?.(data.error);
         setErrorMsg(smartdnsServer.getErrorMessage(data.error));
-        setTimeout(fetchData, 3000);
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(() => { void fetchData(); }, 3000);
         return;
       }
 
@@ -229,6 +235,7 @@ export function DailyQueryCountCard(): React.JSX.Element {
 
     return (): void => {
       clearInterval(fetchTimer);
+      window.clearTimeout(retryTimer);
       isMounted.current = false;
     };
   }, [checkSessionError]);

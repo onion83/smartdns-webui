@@ -193,16 +193,22 @@ export function HourlyReplyCodeStackedBarCard(): React.JSX.Element {
   const isMounted = React.useRef(true);
 
   React.useEffect(() => {
+    isMounted.current = true;
+    let retryTimer: number | undefined;
     const fetchData = async (): Promise<void> => {
       if (!isMounted.current) {
         return;
       }
 
       const ret = await smartdnsServer.GetHourlyReplyCodeStats();
+      if (!isMounted.current) {
+        return;
+      }
       if (ret.error) {
         await checkSessionError?.(ret.error);
         setErrorMsg(smartdnsServer.getErrorMessage(ret.error));
-        setTimeout(fetchData, 3000);
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(() => { void fetchData(); }, 3000);
         return;
       }
 
@@ -220,6 +226,7 @@ export function HourlyReplyCodeStackedBarCard(): React.JSX.Element {
 
     return (): void => {
       clearInterval(fetchTimer);
+      window.clearTimeout(retryTimer);
       isMounted.current = false;
     };
   }, [checkSessionError]);

@@ -12,6 +12,7 @@ import { HintTooltip } from '@/components/common/hint-tooltip';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { createTheme, useColorScheme } from '@mui/material/styles';
 import { type UpStreamServers, smartdnsServer } from '@/lib/backend/server';
+import { storageGet, storageRemove, storageSet } from '@/lib/storage';
 import { useUser } from '@/hooks/use-user';
 import { useTranslation } from 'react-i18next';
 import { MRT_Localization_EN } from 'material-react-table/locales/en';
@@ -28,8 +29,8 @@ function TableUpstreamServers(): React.JSX.Element {
   const COLUMN_VISIBILITY_KEY = 'upstream-servers-table-column-visibility';
   const COLUMN_SIZING_KEY = 'upstream-servers-table-column-sizing';
 
-  const savedColumnVisibility = localStorage.getItem(COLUMN_VISIBILITY_KEY);
-  const savedColumnSizing = localStorage.getItem(COLUMN_SIZING_KEY);
+  const savedColumnVisibility = storageGet(COLUMN_VISIBILITY_KEY);
+  const savedColumnSizing = storageGet(COLUMN_SIZING_KEY);
 
   let jsonParsedColumnVisibility: Record<string, boolean> = {};
   let jsonParsedColumnSizing: Record<string, number> = {};
@@ -39,7 +40,7 @@ function TableUpstreamServers(): React.JSX.Element {
       jsonParsedColumnVisibility = JSON.parse(savedColumnVisibility) as Record<string, boolean>;
     }
   } catch {
-    localStorage.removeItem(COLUMN_VISIBILITY_KEY);
+    storageRemove(COLUMN_VISIBILITY_KEY);
     jsonParsedColumnVisibility = {};
   }
 
@@ -48,7 +49,7 @@ function TableUpstreamServers(): React.JSX.Element {
       jsonParsedColumnSizing = JSON.parse(savedColumnSizing) as Record<string, number>;
     }
   } catch {
-    localStorage.removeItem(COLUMN_SIZING_KEY);
+    storageRemove(COLUMN_SIZING_KEY);
     jsonParsedColumnSizing = {};
   }
 
@@ -225,7 +226,7 @@ function TableUpstreamServers(): React.JSX.Element {
               typeof updaterOrValue === 'function'
                   ? updaterOrValue(prev)
                   : updaterOrValue;
-          localStorage.setItem(COLUMN_VISIBILITY_KEY, JSON.stringify(newVisibility));
+          storageSet(COLUMN_VISIBILITY_KEY, JSON.stringify(newVisibility));
           return newVisibility;
         });
     },
@@ -235,7 +236,7 @@ function TableUpstreamServers(): React.JSX.Element {
             typeof updaterOrValue === 'function'
               ? updaterOrValue(prev)
               : updaterOrValue;
-          localStorage.setItem(COLUMN_SIZING_KEY, JSON.stringify(newSizing));
+          storageSet(COLUMN_SIZING_KEY, JSON.stringify(newSizing));
           return newSizing;
         });
     },

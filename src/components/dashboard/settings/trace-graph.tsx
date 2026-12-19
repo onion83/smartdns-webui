@@ -104,7 +104,7 @@ export function buildTraceGraph(domain: string, events: RuleTraceEvent[]): GNode
 	}
 
 	/* Replies that arrive after the last answer still join it. */
-	const lastAnswer = answerNodes.at(-1) ?? -1;
+	const lastAnswer = (answerNodes.length > 0 ? answerNodes[answerNodes.length - 1] : -1);
 	if (lastAnswer >= 0) {
 		for (const s of pendingServers) nodes[s].join = lastAnswer;
 	}
