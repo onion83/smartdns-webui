@@ -23,19 +23,25 @@ import {
 	MenuItem,
 	Select,
 	Stack,
-	Tooltip,
+	Table,
+	TableBody,
+	TableCell,
+	TableContainer,
+	TableHead,
+	TableRow,
 	Typography,
 } from "@mui/material";
+import { HelpPopover } from "@/components/common/help-popover";
+import { HintTooltip } from "@/components/common/hint-tooltip";
 import {
 	BackupOutlined,
 	CalculateOutlined,
+	CheckCircleOutlined,
 	CompressOutlined,
 	DeleteOutlined,
 	DeleteSweepOutlined,
-	HelpOutline,
 	RefreshOutlined,
 	RestoreOutlined,
-	StorageOutlined,
 } from "@mui/icons-material";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -44,6 +50,7 @@ import {
 	smartdnsServer,
 	type DatabaseBackupFile,
 	type DatabaseBackupResult,
+	type DatabaseCheckResult,
 	type DatabaseCleanupResult,
 	type DatabaseInfo,
 	type DatabaseRecalculateResult,
@@ -80,6 +87,53 @@ const outlinedButtonSx = (color: "primary" | "error"): Record<string, unknown> =
 const PRIMARY_OUTLINED_SX = outlinedButtonSx("primary");
 const ERROR_OUTLINED_SX = outlinedButtonSx("error");
 
+interface DatabaseInfoTableProps {
+	title: string;
+	path: string;
+	records: number;
+	size: number;
+}
+
+function DatabaseInfoTable({ title, path, records, size }: DatabaseInfoTableProps): React.JSX.Element {
+	const { t } = useTranslation();
+	return (
+		<TableContainer sx={{ border: 1, borderColor: "divider", borderRadius: 1 }}>
+			<Table size="small">
+				<TableHead>
+					<TableRow>
+						<TableCell colSpan={2} sx={{ fontWeight: 600 }}>
+							{title}
+						</TableCell>
+					</TableRow>
+				</TableHead>
+				<TableBody>
+					<TableRow>
+						<TableCell sx={{ width: 100, color: "text.secondary" }}>{t("Database Path")}</TableCell>
+						<TableCell sx={{ fontFamily: "monospace", wordBreak: "break-all" }}>{path}</TableCell>
+					</TableRow>
+					<TableRow>
+						<TableCell sx={{ color: "text.secondary" }}>{t("Records")}</TableCell>
+						<TableCell>{records.toLocaleString()}</TableCell>
+					</TableRow>
+					<TableRow>
+						<TableCell sx={{ color: "text.secondary" }}>{t("Database Size")}</TableCell>
+						<TableCell>
+							<HintTooltip title={`${size.toLocaleString()} B`}>
+								<span>{size2str(size)}</span>
+							</HintTooltip>
+						</TableCell>
+					</TableRow>
+				</TableBody>
+			</Table>
+		</TableContainer>
+	);
+}
+
+function backupStamp(fileName: string): string | null {
+	const match = /^backup-(\d{12})(?:-log|-settings)?(?:_\d+)?\.db$/.exec(fileName);
+	return match?.[1] ?? null;
+}
+
 function DatabaseMaintenancePanelInner(): React.JSX.Element {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
@@ -104,6 +158,10 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 	const [recalcResult, setRecalcResult] = React.useState<DatabaseRecalculateResult | null>(null);
 	const [recalcError, setRecalcError] = React.useState("");
 	const [recalcConfirmOpen, setRecalcConfirmOpen] = React.useState(false);
+
+	const [checkLoading, setCheckLoading] = React.useState(false);
+	const [checkResult, setCheckResult] = React.useState<DatabaseCheckResult | null>(null);
+	const [checkError, setCheckError] = React.useState("");
 
 	const [vacuumLoading, setVacuumLoading] = React.useState(false);
 	const [vacuumResult, setVacuumResult] = React.useState<DatabaseVacuumResult | null>(null);
@@ -147,7 +205,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 		},
 	});
 
-	const backupList = backups ?? [];
+	const backupList = React.useMemo(() => backups ?? [], [backups]);
 	const effectiveSelectedBackup = backupList.some((backup) => backup.file_name === selectedBackup)
 		? selectedBackup
 		: backupList.length > 0
@@ -187,19 +245,29 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 		if (!fileName) {
 			return;
 		}
+		const stamp = backupStamp(fileName);
+		const filesToDelete = backupList
+			.filter((backup) => backupStamp(backup.file_name) === stamp)
+			.map((backup) => backup.file_name);
 		setDeleteConfirmOpen(false);
 		setDeleteLoading(true);
 		setDeleteResult("");
 		setDeleteError("");
-		const ret = await smartdnsServer.DeleteDatabaseBackup(fileName);
-		if (ret.error) {
-			setDeleteError(formatError(ret.error));
-		} else {
-			setDeleteResult(t("Backup deleted: {{file}}", { file: fileName }));
+		const deleted: string[] = [];
+		for (const name of filesToDelete) {
+			const ret = await smartdnsServer.DeleteDatabaseBackup(name);
+			if (ret.error) {
+				setDeleteError(formatError(ret.error));
+				break;
+			}
+			deleted.push(name);
+		}
+		if (deleted.length > 0) {
+			setDeleteResult(t("Backup deleted: {{file}}", { file: deleted.join(", ") }));
 		}
 		setDeleteLoading(false);
 		await queryClient.invalidateQueries({ queryKey: DATABASE_BACKUPS_KEY });
-	}, [effectiveSelectedBackup, formatError, queryClient, t]);
+	}, [backupList, effectiveSelectedBackup, formatError, queryClient, t]);
 
 	const handleCleanup = React.useCallback(async (): Promise<void> => {
 		setConfirmOpen(false);
@@ -235,6 +303,21 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 		await queryClient.invalidateQueries({ queryKey: DATABASE_INFO_KEY });
 	}, [formatError, queryClient, t]);
 
+	const handleCheck = React.useCallback(async (): Promise<void> => {
+		setCheckLoading(true);
+		setCheckResult(null);
+		setCheckError("");
+		const ret = await smartdnsServer.CheckDatabase();
+		if (ret.error) {
+			setCheckError(formatError(ret.error));
+		} else if (ret.data) {
+			setCheckResult(ret.data);
+		} else {
+			setCheckError(t("Check Failed"));
+		}
+		setCheckLoading(false);
+	}, [formatError, t]);
+
 	const handleVacuum = React.useCallback(async (): Promise<void> => {
 		setVacuumLoading(true);
 		setVacuumResult(null);
@@ -259,7 +342,18 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 		}
 	}
 
-	const restoreFileName = effectiveSelectedBackup || "backup-YYYYMMDDHHMM.db";
+	const selectedStamp = backupStamp(effectiveSelectedBackup);
+	const restoreLogBackup =
+		backupList.find(
+			(backup) => backupStamp(backup.file_name) === selectedStamp && backup.file_name.includes("-log")
+		)?.file_name ?? (effectiveSelectedBackup.includes("-settings") ? "" : effectiveSelectedBackup);
+	const restoreSettingsBackup =
+		backupList.find(
+			(backup) => backupStamp(backup.file_name) === selectedStamp && backup.file_name.includes("-settings")
+		)?.file_name ?? "";
+	const restoreCommand = `cd ${dbDir}\ncp smartdns.db smartdns.db.bak\ncp smartdns-log.db smartdns-log.db.bak\ncp ${restoreLogBackup || "backup-YYYYMMDDHHMM-log.db"} smartdns-log.db${
+		restoreSettingsBackup ? `\ncp ${restoreSettingsBackup} smartdns.db` : ""
+	}\nrm -f smartdns.db-wal smartdns.db-shm smartdns-log.db-wal smartdns-log.db-shm`;
 
 	return (
 		<Stack spacing={3}>
@@ -268,7 +362,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 					title={t("Database Maintenance")}
 					subheader={t("Database maintenance description")}
 					action={
-						<Tooltip title={t("Refresh")}>
+						<HintTooltip title={t("Refresh")}>
 							<span>
 								<IconButton
 									aria-label={t("Refresh")}
@@ -295,7 +389,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 									)}
 								</IconButton>
 							</span>
-						</Tooltip>
+						</HintTooltip>
 					}
 				/>
 				<Divider />
@@ -303,37 +397,24 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 					{infoError ? (
 						<Alert severity="error">{formatError(infoError)}</Alert>
 					) : info ? (
-						<Grid container spacing={2}>
-							<Grid size={{ xs: 12, md: 6 }}>
-								<Stack direction="row" spacing={1.5} alignItems="center">
-									<StorageOutlined color="action" />
-									<Box sx={{ minWidth: 0 }}>
-										<Typography variant="caption" color="text.secondary">
-											{t("Database Path")}
-										</Typography>
-										<Typography variant="body2" sx={{ fontFamily: "monospace", wordBreak: "break-all" }}>
-											{info.db_path}
-										</Typography>
-									</Box>
-								</Stack>
-							</Grid>
-							<Grid size={{ xs: 6, md: 3 }}>
-								<Typography variant="caption" color="text.secondary">
-									{t("Records")}
-								</Typography>
-								<Typography variant="h6">{info.record_count.toLocaleString()}</Typography>
-							</Grid>
-							<Grid size={{ xs: 6, md: 3 }}>
-								<Typography variant="caption" color="text.secondary">
-									{t("Database Size")}
-								</Typography>
-								<Tooltip title={`${info.db_size.toLocaleString()} B`}>
-									<Typography variant="h6" component="div">
-										{size2str(info.db_size)}
-									</Typography>
-								</Tooltip>
-							</Grid>
+					<Grid container spacing={2}>
+						<Grid size={{ xs: 12, md: 6 }}>
+							<DatabaseInfoTable
+								title={t("Query Log Database")}
+								path={info.db_path}
+								records={info.record_count}
+								size={info.db_size}
+							/>
 						</Grid>
+						<Grid size={{ xs: 12, md: 6 }}>
+							<DatabaseInfoTable
+								title={t("Settings Database")}
+								path={info.settings_db_path}
+								records={info.settings_record_count}
+								size={info.settings_db_size}
+							/>
+						</Grid>
+					</Grid>
 					) : (
 						<CircularProgress size={24} />
 					)}
@@ -344,7 +425,12 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 				<Grid size={{ xs: 12, lg: 4 }}>
 					<Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
 						<CardHeader
-							title={t("Backup Database")}
+							title={
+								<Stack direction="row" spacing={0.5} alignItems="center">
+									<span>{t("Backup Database")}</span>
+									<HelpPopover text={t("Backup database help")} label={t("Help")} />
+								</Stack>
+							}
 							subheader={t("Backup database description")}
 						/>
 						<Divider />
@@ -387,10 +473,12 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 								{backupError ? <Alert severity="error">{backupError}</Alert> : null}
 								{backupResult ? (
 									<Alert severity="success" sx={{ wordBreak: "break-all" }}>
-										{t("Backup created: {{path}} ({{size}})", {
-											path: backupResult.file_path,
-											size: size2str(backupResult.file_size),
-										})}
+									{t("Backups created: log {{logPath}} ({{logSize}}), settings {{settingsPath}} ({{settingsSize}})", {
+										logPath: backupResult.log_path,
+										logSize: size2str(backupResult.log_size),
+										settingsPath: backupResult.settings_path,
+										settingsSize: size2str(backupResult.settings_size),
+									})}
 									</Alert>
 								) : null}
 								{deleteError ? <Alert severity="error">{deleteError}</Alert> : null}
@@ -398,7 +486,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 							</Stack>
 						</CardContent>
 						<Divider />
-						<CardActions sx={{ justifyContent: "flex-end", flexWrap: "wrap", gap: 1 }}>
+						<CardActions sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}>
 							<Button
 								variant="outlined"
 								sx={PRIMARY_OUTLINED_SX}
@@ -408,7 +496,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 								}}
 								disabled={backupLoading || deleteLoading}
 							>
-								{t("Backup Database")}
+								{t("Backup")}
 							</Button>
 							<Button
 								variant="outlined"
@@ -442,13 +530,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 							title={
 								<Stack direction="row" spacing={0.5} alignItems="center">
 									<span>{t("Cleanup Old Records")}</span>
-									<Tooltip
-										title={t("Cleanup old records retention note")}
-										arrow
-										slotProps={{ tooltip: { sx: { maxWidth: 260 } } }}
-									>
-										<HelpOutline sx={{ fontSize: 16, color: "text.secondary", cursor: "help" }} />
-									</Tooltip>
+									<HelpPopover text={t("Cleanup old records retention note")} label={t("Help")} />
 								</Stack>
 							}
 							subheader={t("Cleanup old records description")}
@@ -503,7 +585,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 							</Stack>
 						</CardContent>
 						<Divider />
-						<CardActions sx={{ justifyContent: "flex-end", flexWrap: "wrap", gap: 1 }}>
+						<CardActions sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}>
 							<Button
 								variant="outlined"
 								sx={PRIMARY_OUTLINED_SX}
@@ -540,20 +622,37 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 						<CardHeader
 							title={
 								<Stack direction="row" spacing={0.5} alignItems="center">
-									<span>{t("Compact Database")}</span>
-									<Tooltip
-										title={t("Compacting after deleting old records can reduce the database file size")}
-										arrow
-										slotProps={{ tooltip: { sx: { maxWidth: 260 } } }}
-									>
-										<HelpOutline sx={{ fontSize: 16, color: "text.secondary", cursor: "help" }} />
-									</Tooltip>
+									<span>{t("Check and Compact Database")}</span>
+									<HelpPopover
+										text={t("Compacting after deleting old records can reduce the database file size")}
+										label={t("Help")}
+									/>
 								</Stack>
 							}
-							subheader={t("Compact database description")}
+							subheader={t("Check and compact database description")}
 						/>
 						<Divider />
 						<CardContent sx={{ flex: "1 1 auto" }}>
+							{checkError ? <Alert severity="error">{checkError}</Alert> : null}
+							{checkResult ? (
+								<Alert
+									sx={{ mb: 1 }}
+									severity={
+										checkResult.log_status === "ok" && checkResult.settings_status === "ok"
+											? "success"
+											: "warning"
+									}
+								>
+									<Stack spacing={0.5}>
+										<Typography variant="body2">
+											{t("Query Log")}: {checkResult.log_status} ({checkResult.log_path})
+										</Typography>
+										<Typography variant="body2">
+											{t("Settings")}: {checkResult.settings_status} ({checkResult.settings_path})
+										</Typography>
+									</Stack>
+								</Alert>
+							) : null}
 							{vacuumError ? <Alert severity="error">{vacuumError}</Alert> : null}
 							{vacuumResult ? (
 								<Alert severity="success">
@@ -566,7 +665,20 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 							) : null}
 						</CardContent>
 						<Divider />
-						<CardActions sx={{ justifyContent: "flex-end" }}>
+						<CardActions sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}>
+							<Button
+								variant="outlined"
+								sx={PRIMARY_OUTLINED_SX}
+								startIcon={
+									checkLoading ? <CircularProgress size={16} color="inherit" /> : <CheckCircleOutlined />
+								}
+								onClick={() => {
+									void handleCheck();
+								}}
+								disabled={checkLoading || vacuumLoading}
+							>
+								{t("Check Database")}
+							</Button>
 							<Button
 								variant="outlined"
 								sx={PRIMARY_OUTLINED_SX}
@@ -576,7 +688,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 								onClick={() => {
 									void handleVacuum();
 								}}
-								disabled={vacuumLoading}
+								disabled={vacuumLoading || checkLoading}
 							>
 								{t("Compact Database")}
 							</Button>
@@ -599,7 +711,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 						})}
 					</DialogContentText>
 				</DialogContent>
-				<DialogActions>
+				<DialogActions sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}>
 					<Button
 						variant="outlined"
 						sx={PRIMARY_OUTLINED_SX}
@@ -638,7 +750,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 						)}
 					</Alert>
 				</DialogContent>
-				<DialogActions>
+				<DialogActions sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}>
 					<Button
 						variant="outlined"
 						sx={PRIMARY_OUTLINED_SX}
@@ -675,7 +787,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 						})}
 					</DialogContentText>
 				</DialogContent>
-				<DialogActions>
+				<DialogActions sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}>
 					<Button
 						variant="outlined"
 						sx={PRIMARY_OUTLINED_SX}
@@ -710,42 +822,50 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 				<DialogTitle>{t("Restore Database")}</DialogTitle>
 				<DialogContent>
 					<Stack spacing={2}>
-						<Alert severity="warning">
-							{t("Automatic restore is not implemented yet. Follow these steps to restore manually:")}
-						</Alert>
-						<Box component="ol" sx={{ pl: 2.5, m: 0, "& li": { mb: 1 } }}>
-							<li>
-								{t(
-									"Stop the SmartDNS service (or stop the running container) so the database is closed and no longer written to."
-								)}
-							</li>
-							<li>{t("Go to the database directory: {{dir}}", { dir: dbDir })}</li>
-							<li>{t("Back up the current smartdns.db before replacing it.")}</li>
-							<li>{t("Copy the selected backup file over smartdns.db.")}</li>
-							<li>{t("Delete the old smartdns.db-wal and smartdns.db-shm files.")}</li>
-							<li>
-								{t(
-									"Start the SmartDNS service, sign in again, and verify the database information on this page."
-								)}
-							</li>
-						</Box>
-						<Box
-							component="pre"
-							sx={{
-								m: 0,
-								p: 1.5,
-								borderRadius: 1,
-								bgcolor: "action.hover",
-								overflowX: "auto",
-								fontFamily: "monospace",
-								fontSize: 13,
-							}}
-						>
-							{`cd ${dbDir}\ncp smartdns.db smartdns.db.bak\ncp ${restoreFileName} smartdns.db\nrm -f smartdns.db-wal smartdns.db-shm`}
-						</Box>
+					<Alert severity="warning">
+						{t("Automatic restore is not implemented yet. Follow these steps to restore manually:")}
+					</Alert>
+					{restoreSettingsBackup ? null : (
+						<Alert severity="warning">{t("The paired settings backup is missing; only the query log will be restored.")}</Alert>
+					)}
+					<Box component="ol" sx={{ pl: 2.5, m: 0, "& li": { mb: 1 } }}>
+						<li>
+							{t(
+								"Stop the SmartDNS service (or stop the running container) so the database is closed and no longer written to."
+							)}
+						</li>
+						<li>{t("Go to the database directory: {{dir}}", { dir: dbDir })}</li>
+						<li>{t("Back up the current smartdns.db and smartdns-log.db before replacing them.")}</li>
+						<li>
+							{t("Copy {{logFile}} over smartdns-log.db and {{settingsFile}} over smartdns.db.", {
+								logFile: restoreLogBackup || t("Missing"),
+								settingsFile: restoreSettingsBackup || t("Missing"),
+							})}
+						</li>
+						<li>{t("Delete the old WAL and SHM files for both databases.")}</li>
+						<li>
+							{t(
+								"Start the SmartDNS service, sign in again, and verify the database information on this page."
+							)}
+						</li>
+					</Box>
+					<Box
+						component="pre"
+						sx={{
+							m: 0,
+							p: 1.5,
+							borderRadius: 1,
+							bgcolor: "action.hover",
+							overflowX: "auto",
+							fontFamily: "monospace",
+							fontSize: 13,
+						}}
+					>
+						{restoreCommand}
+					</Box>
 					</Stack>
 				</DialogContent>
-				<DialogActions>
+				<DialogActions sx={{ justifyContent: "center", flexWrap: "wrap", gap: 1 }}>
 					<Button
 						variant="outlined"
 						sx={PRIMARY_OUTLINED_SX}

@@ -15,7 +15,8 @@ import {
   type MRT_Cell as MRTCell,
   type MRT_TableInstance as MRTTableInstance,
 } from 'material-react-table';
-import { Card, IconButton, Tooltip, Chip } from '@mui/material';
+import { Card, IconButton, Chip } from '@mui/material';
+import { HintTooltip } from '@/components/common/hint-tooltip';
 import { createTheme, useColorScheme } from '@mui/material/styles';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import dayjs from 'dayjs';
@@ -78,9 +79,9 @@ function TableQueryLogs(): React.JSX.Element {
           },
         },
         Cell: ({ cell, renderedCellValue }) => (
-          <Tooltip title={cell.getValue<string>()} arrow placement="top">
+          <HintTooltip title={cell.getValue<string>()} arrow placement="top">
             <span>{renderedCellValue}</span>
-          </Tooltip>
+          </HintTooltip>
         ),
       },
       {
@@ -92,9 +93,9 @@ function TableQueryLogs(): React.JSX.Element {
         Cell: ({ cell }) => {
           const type = cell.getValue<number>();
           return (
-            <Tooltip title={type} arrow placement="top">
+            <HintTooltip title={type} arrow placement="top">
               <span>{getDomainTypeName(type)}</span>
-            </Tooltip>
+            </HintTooltip>
           );
         },
       },
@@ -113,9 +114,9 @@ function TableQueryLogs(): React.JSX.Element {
           },
         },
         Cell: ({ cell, renderedCellValue }) => (
-          <Tooltip title={cell.getValue<string>()} arrow placement="top">
+          <HintTooltip title={cell.getValue<string>()} arrow placement="top">
             <span>{renderedCellValue}</span>
-          </Tooltip>
+          </HintTooltip>
         ),
       },
       {
@@ -634,7 +635,7 @@ function TableQueryLogs(): React.JSX.Element {
         });
     },
     renderTopToolbarCustomActions: () => (
-      <Tooltip arrow title={t("Refresh Data")}>
+      <HintTooltip arrow title={t("Refresh Data")}>
         <span>
           <IconButton
             disabled={isRefetching}
@@ -648,7 +649,7 @@ function TableQueryLogs(): React.JSX.Element {
             <RefreshIcon />
           </IconButton>
         </span>
-      </Tooltip>
+      </HintTooltip>
     ),
     renderRowActionMenuItems: ({ closeMenu, row, table }) => {
       return [

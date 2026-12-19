@@ -4,7 +4,6 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
-import type { SxProps } from '@mui/material/styles';
 import { useColorScheme } from '@mui/material/styles';
 import { smartdnsServer } from '@/lib/backend/server';
 import type { DomainTypeQueryCount, ServerError } from '@/lib/backend/server';
@@ -138,7 +137,7 @@ function DomainTypeBarChart({ types, logScale }: DomainTypeBarChartProps): React
   );
 }
 
-export function DomainTypeBarCard({ sx }: { sx?: SxProps }): React.JSX.Element {
+export function DomainTypeBarCard(): React.JSX.Element {
   const { checkSessionError } = useUser();
   const [types, setTypes] = React.useState<DomainTypeQueryCount[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
@@ -165,7 +164,7 @@ export function DomainTypeBarCard({ sx }: { sx?: SxProps }): React.JSX.Element {
   }, [checkSessionError]);
 
   return (
-    <Box sx={sx}>
+    <Box>
       <CardLoading
         title={t('DNS Record Type Distribution')}
         titleAction={

@@ -5,8 +5,9 @@ import {
     Dialog, DialogTitle, DialogContent, DialogActions,
     Button, Table, TableBody, TableCell, TableContainer,
     TableHead, TableRow, TableSortLabel, Paper,
-    CircularProgress, TextField, Pagination, Select, MenuItem, Tooltip, Box
+    CircularProgress, TextField, Pagination, Select, MenuItem, Box
 } from '@mui/material';
+import { HintTooltip } from '@/components/common/hint-tooltip';
 import { useSnackbar } from 'notistack';
 import { t } from 'i18next';
 import { smartdnsServer } from '@/lib/backend/server';
@@ -183,11 +184,11 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
                                         <TableCell sx={{ width: '8%', whiteSpace: 'nowrap' }}>
                                             {index + 1 + (page - 1) * rowsPerPage}
                                         </TableCell>
-                                        <Tooltip title={item.domain} arrow>
+                                        <HintTooltip title={item.domain} arrow>
                                             <TableCell sx={{ width: '48%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                                 {item.domain}
                                             </TableCell>
-                                        </Tooltip>
+                                        </HintTooltip>
                                         <TableCell sx={{ width: '10%', whiteSpace: 'nowrap' }}>{item.qtype}</TableCell>
                                         <TableCell sx={{ width: '20%', whiteSpace: 'nowrap' }}>
                                             {new Date(item.cached_time * 1000).toLocaleString()}

@@ -4,7 +4,7 @@ import * as React from 'react';
 import Box from '@mui/material/Box';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
-import { useColorScheme, useTheme, type SxProps } from '@mui/material/styles';
+import { useColorScheme, useTheme } from '@mui/material/styles';
 import { chartGridColor } from '@/lib/chart-colors';
 import { smartdnsServer } from '@/lib/backend/server';
 import type { HourlyQueryCountResponse } from '@/lib/backend/server';
@@ -45,7 +45,6 @@ export interface HourlyQueryCountProps {
   onToggleCompare: () => void;
   setTitle: (title: string) => void;
   setTitleAction: (action: React.ReactNode) => void;
-  sx?: SxProps;
 }
 
 function HourlyQueryCountTable({
@@ -120,7 +119,7 @@ function HourlyQueryCountTable({
     });
   }
 
-  return (<Box sx={{ height: '200px' }}>
+  return (<Box sx={{ height: 260 }}>
     <Line
       data={{
         labels: todayBuckets.map((item) => hourMinuteLabel(item.hour)),
@@ -142,6 +141,7 @@ function HourlyQueryCountTable({
             // edge of the chart area.
             grace: '25%',
             grid: { color: gridColor },
+            border: { display: true, color: gridColor, width: 1 },
           },
         },
         layout: {
@@ -168,12 +168,12 @@ function HourlyQueryCountTable({
   </Box>);
 }
 
-export function HourlyQueryCountCard(sx: SxProps): React.JSX.Element {
+export function HourlyQueryCountCard(): React.JSX.Element {
   const { checkSessionError } = useUser();
   const [queryCount, setQueryCount] = React.useState<HourlyQueryCountResponse | null>(null);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [compareYesterday, setCompareYesterday] = React.useState<boolean>(false);
+  const [compareYesterday, setCompareYesterday] = React.useState<boolean>(true);
   const { t } = useTranslation();
   const [title, setTitle] = React.useState<string>("");
   const [titleAction, setTitleAction] = React.useState<React.ReactNode | null>(null);
@@ -223,7 +223,7 @@ export function HourlyQueryCountCard(sx: SxProps): React.JSX.Element {
       {queryCount ? <HourlyQueryCountTable queryCount={queryCount}
         compareYesterday={compareYesterday}
         onToggleCompare={handleToggleCompare}
-        sx={sx} setTitle={setTitle} setTitleAction={setTitleAction} /> : null}
+        setTitle={setTitle} setTitleAction={setTitleAction} /> : null}
     </CardLoading>
   </Box>);
 }

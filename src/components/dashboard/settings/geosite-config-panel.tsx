@@ -18,9 +18,9 @@ import {
 	MenuItem,
 	Select,
 	type SelectChangeEvent,
-	Tooltip,
 	Typography,
 } from "@mui/material";
+import { HintTooltip } from "@/components/common/hint-tooltip";
 import { ConfigEditor } from "@/components/common/config-editor";
 import { smartdnsServer, type GeositeFileInfo } from "@/lib/backend/server";
 import { SaveOutlined, RefreshOutlined, CloudDownloadOutlined } from "@mui/icons-material";
@@ -238,7 +238,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 								</Select>
 							</FormControl>
 						{currentFile && (
-							<Tooltip
+							<HintTooltip
 								title={t("Original address copied")}
 								open={copyTooltipOpen}
 								TransitionComponent={Fade}
@@ -272,7 +272,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 										{currentFile.path}
 									</Typography>
 								</Stack>
-							</Tooltip>
+							</HintTooltip>
 						)}
 							{isRemote && selectedFile && (
 								<Button

@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import { Card, CardActions, CardContent, CardHeader, CircularProgress, IconButton, Tooltip } from '@mui/material';
+import { Card, CardContent, CardHeader, CircularProgress, IconButton } from '@mui/material';
+import { HintTooltip } from '@/components/common/hint-tooltip';
 import { useTranslation } from 'react-i18next';
 import { type SvgIconComponent } from '@mui/icons-material';
 
@@ -45,7 +46,7 @@ export function MetricsCard({ title, isloading, icon: Icon, value, bgcolor, rend
                     title: { sx: { fontSize: 14 } }
                 }}
                 action={actionButton ? (
-                    <Tooltip title={t(actionButton.tooltip)}>
+                    <HintTooltip title={t(actionButton.tooltip)}>
                         <IconButton
                             size="small"
                             onClick={async (e) => {
@@ -72,7 +73,7 @@ export function MetricsCard({ title, isloading, icon: Icon, value, bgcolor, rend
                                 React.createElement(actionButton.icon, { fontSize: "small" })
                             )}
                         </IconButton>
-                    </Tooltip>
+                    </HintTooltip>
                 ) : undefined}
             />
             <CardContent className="metrics-card" sx={{ padding: "10px", paddingTop: "5px", margin: 0, height: "100px", width: "100%", display: "flex", alignItems: "center", justifyContent: "flex-start" }}>
@@ -98,12 +99,6 @@ export function MetricsCard({ title, isloading, icon: Icon, value, bgcolor, rend
                     )}
                 </Box>
             </CardContent>
-            <CardActions
-                sx={{
-                    padding: "10px", paddingTop: "5px",
-                    justifyContent: "end",
-                    margin: 0, marginTop: '-10px', fontSize: "0.8rem"
-                }} />
         </Card>
     );
 }

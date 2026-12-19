@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import type { SxProps } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -18,7 +17,6 @@ import { useTranslation } from 'react-i18next';
 
 export interface TopClientsProps {
   clients: TopClients[];
-  sx?: SxProps;
 }
 
 function TopClientsTable({ clients}: TopClientsProps): React.JSX.Element {
@@ -59,7 +57,7 @@ function TopClientsTable({ clients}: TopClientsProps): React.JSX.Element {
   );
 }
 
-export function TopClientsCard(sx: SxProps): React.JSX.Element {
+export function TopClientsCard(): React.JSX.Element {
   const { checkSessionError } = useUser();
   const [clients, setClients] = React.useState<TopClients[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
@@ -89,7 +87,7 @@ export function TopClientsCard(sx: SxProps): React.JSX.Element {
 
   return (
     <CardLoading title={t("Top Clients")} isLoading={loading} errorMsg={errorMsg}>
-      <TopClientsTable clients={clients} sx={sx} />
+      <TopClientsTable clients={clients} />
     </CardLoading>
   );
 }

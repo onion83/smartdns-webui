@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import type { SxProps } from '@mui/material/styles';
 import { smartdnsServer } from '@/lib/backend/server';
 import type { DomainGroupQueryCount, ServerError } from '@/lib/backend/server';
 import { useUser } from '@/hooks/use-user';
@@ -16,7 +15,6 @@ Chart.register(...registerables);
 
 export interface DomainGroupPieProps {
   groups: DomainGroupQueryCount[];
-  sx?: SxProps;
 }
 
 function DomainGroupPieChart({ groups }: DomainGroupPieProps): React.JSX.Element {
@@ -63,7 +61,7 @@ function DomainGroupPieChart({ groups }: DomainGroupPieProps): React.JSX.Element
   );
 }
 
-export function DomainGroupPieCard(sx: SxProps): React.JSX.Element {
+export function DomainGroupPieCard(): React.JSX.Element {
   const { checkSessionError } = useUser();
   const [groups, setGroups] = React.useState<DomainGroupQueryCount[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
@@ -89,10 +87,8 @@ export function DomainGroupPieCard(sx: SxProps): React.JSX.Element {
   }, [checkSessionError]);
 
   return (
-    <Box sx={sx}>
-      <CardLoading title={t('Server Group Query Ratio')} isLoading={loading} errorMsg={errorMsg}>
-        <DomainGroupPieChart groups={groups} sx={sx} />
-      </CardLoading>
-    </Box>
+    <CardLoading title={t('Server Group Query Ratio')} isLoading={loading} errorMsg={errorMsg}>
+      <DomainGroupPieChart groups={groups} />
+    </CardLoading>
   );
 }

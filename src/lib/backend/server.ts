@@ -358,11 +358,18 @@ export interface DatabaseInfo {
     db_path: string;
     db_size: number;
     record_count: number;
+    settings_db_path: string;
+    settings_db_size: number;
+    settings_record_count: number;
 }
 
 export interface DatabaseBackupResult {
     file_path: string;
     file_size: number;
+    log_path: string;
+    log_size: number;
+    settings_path: string;
+    settings_size: number;
 }
 
 export interface DatabaseBackupFile {
@@ -379,6 +386,13 @@ export interface DatabaseCleanupResult {
     deleted_domain_count: number;
     deleted_hourly_count: number;
     deleted_daily_count: number;
+}
+
+export interface DatabaseCheckResult {
+    log_path: string;
+    log_status: string;
+    settings_path: string;
+    settings_status: string;
 }
 
 export interface DatabaseVacuumResult {
@@ -949,6 +963,10 @@ class SmartDNSAPI {
 
     async CleanupDatabase(retentionDays: number): Promise<{ error?: ServerError, data?: DatabaseCleanupResult | null }> {
         return this.server.fetch<DatabaseCleanupResult>('/api/database/cleanup', 'POST', {}, { retention_days: retentionDays });
+    }
+
+    async CheckDatabase(): Promise<{ error?: ServerError, data?: DatabaseCheckResult | null }> {
+        return this.server.fetch<DatabaseCheckResult>('/api/database/check', 'POST', {}, {});
     }
 
     async VacuumDatabase(): Promise<{ error?: ServerError, data?: DatabaseVacuumResult | null }> {

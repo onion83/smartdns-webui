@@ -52,3 +52,14 @@ export function colorsForNames(names: string[]): string[] {
 export function chartGridColor(colorScheme: string | undefined): string {
   return colorScheme === 'dark' ? '#656565' : 'rgba(0,0,0,0.1)';
 }
+
+/**
+ * Axis label/title color for Chart.js canvases.
+ *
+ * Like grid colors, this must be a literal color: <canvas> cannot resolve CSS
+ * `var()` colors. The values mirror the theme's secondary text color
+ * (neutral-400 in dark mode, neutral-500 in light mode).
+ */
+export function chartTextColor(colorScheme: string | undefined): string {
+  return colorScheme === 'dark' ? '#9fa6ad' : '#636b74';
+}

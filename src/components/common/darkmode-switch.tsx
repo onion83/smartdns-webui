@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
+import { HintTooltip } from '@/components/common/hint-tooltip';
 import { useColorScheme } from '@mui/material';
 import { LightModeOutlined, DarkModeOutlined, SettingsBrightnessOutlined } from '@mui/icons-material';
 import { NoSsr } from '../core/no-ssr';
@@ -57,13 +57,13 @@ export function DarkModeSwitch(): React.JSX.Element | null {
 
   return (
     <NoSsr>
-      <Tooltip title={tooltipText}>
+      <HintTooltip title={tooltipText}>
         <IconButton sx={{ ml: 1 }} onClick={handleToggleMode}>
           {colorMode === 'light' && <LightModeOutlined />}
           {colorMode === 'dark' && <DarkModeOutlined />}
           {colorMode === 'system' && <SettingsBrightnessOutlined />}
         </IconButton>
-      </Tooltip>
+      </HintTooltip>
     </NoSsr>
   );
 }

@@ -15,7 +15,8 @@ import {
   type MRT_Cell as MRTCell,
   type MRT_TableInstance as MRTTableInstance,
 } from 'material-react-table';
-import { Card, IconButton, Tooltip } from '@mui/material';
+import { Card, IconButton } from '@mui/material';
+import { HintTooltip } from '@/components/common/hint-tooltip';
 import { createTheme, useColorScheme } from '@mui/material/styles';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import {
@@ -419,7 +420,7 @@ function TableClients(): React.JSX.Element {
         });
     },
     renderTopToolbarCustomActions: () => (
-      <Tooltip arrow title={t("Refresh Data")}>
+      <HintTooltip arrow title={t("Refresh Data")}>
         <span>
           <IconButton
             disabled={isRefetching}
@@ -432,7 +433,7 @@ function TableClients(): React.JSX.Element {
             <RefreshIcon />
           </IconButton>
         </span>
-      </Tooltip>
+      </HintTooltip>
     ),
     renderRowActionMenuItems: ({ closeMenu, row, table }) => {
       return [

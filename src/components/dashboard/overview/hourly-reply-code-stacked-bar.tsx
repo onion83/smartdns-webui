@@ -2,14 +2,14 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import type { SxProps } from '@mui/material/styles';
-import { useColorScheme, useTheme } from '@mui/material/styles';
+import { useColorScheme } from '@mui/material/styles';
 import { Chart, registerables } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
+import { useContainerWidth } from 'react-grid-layout';
 import { useTranslation } from 'react-i18next';
 
 import { useUser } from '@/hooks/use-user';
-import { chartGridColor } from '@/lib/chart-colors';
+import { chartGridColor, chartTextColor } from '@/lib/chart-colors';
 import { smartdnsServer } from '@/lib/backend/server';
 import type { HourlyReplyCodeStatsResponse } from '@/lib/backend/server';
 
@@ -97,13 +97,15 @@ interface HourlyReplyCodeChartProps {
 
 function HourlyReplyCodeChart({ data }: HourlyReplyCodeChartProps): React.JSX.Element {
   const { t } = useTranslation();
-  const theme = useTheme();
   const { colorScheme } = useColorScheme();
   const gridColor = chartGridColor(colorScheme);
+  const tickColor = chartTextColor(colorScheme);
+  const { width, containerRef } = useContainerWidth({ debounceTimeout: 100 });
+  const compact = width < 420;
   const codeColors = buildReplyCodeColors(data.series.map((series) => series.reply_code));
 
   return (
-    <Box sx={{ height: 300 }}>
+    <Box ref={containerRef} sx={{ height: 260 }}>
       <Bar
         data={{
           labels: data.hours.map((hour: string) => hourLabel(hour)),
@@ -114,6 +116,8 @@ function HourlyReplyCodeChart({ data }: HourlyReplyCodeChartProps): React.JSX.El
             borderColor: codeColors.get(series.reply_code) ?? REPLY_CODE_PALETTE[0],
             borderWidth: 1,
             stack: 'reply-code',
+            barPercentage: compact ? 0.72 : 0.86,
+            categoryPercentage: compact ? 0.8 : 0.9,
           })),
         }}
         options={{
@@ -121,25 +125,43 @@ function HourlyReplyCodeChart({ data }: HourlyReplyCodeChartProps): React.JSX.El
             duration: 400,
           },
           maintainAspectRatio: false,
+          layout: {
+            padding: {
+              top: compact ? 10 : 6,
+              right: compact ? 10 : 6,
+              bottom: compact ? 8 : 4,
+              left: compact ? 8 : 6,
+            },
+          },
           scales: {
             x: {
               stacked: true,
+              offset: true,
+              ticks: {
+                color: tickColor,
+                padding: compact ? 8 : 4,
+                autoSkipPadding: compact ? 10 : 6,
+              },
               grid: { color: gridColor },
             },
             y: {
               stacked: true,
               beginAtZero: true,
-              grid: { color: gridColor },
+              grace: '10%',
+              ticks: { color: tickColor, font: { size: 11, weight: 400 }, padding: compact ? 8 : 4 },
+              grid: { color: gridColor, tickColor: gridColor, tickLength: 10 },
+              border: { display: true, color: gridColor, width: 1 },
               title: {
                 display: true,
                 text: t('Query Count'),
-                color: theme.palette.text.secondary,
+                color: tickColor,
+                font: { size: 11, weight: 500 },
               },
             },
           },
           plugins: {
             legend: {
-              position: 'right',
+              position: compact ? 'bottom' : 'right',
               labels: {
                 usePointStyle: true,
                 pointStyle: 'rect',
@@ -162,7 +184,7 @@ function HourlyReplyCodeChart({ data }: HourlyReplyCodeChartProps): React.JSX.El
   );
 }
 
-export function HourlyReplyCodeStackedBarCard({ sx }: { sx?: SxProps }): React.JSX.Element {
+export function HourlyReplyCodeStackedBarCard(): React.JSX.Element {
   const { checkSessionError } = useUser();
   const [data, setData] = React.useState<HourlyReplyCodeStatsResponse | null>(null);
   const [loading, setLoading] = React.useState<boolean>(true);
@@ -203,7 +225,7 @@ export function HourlyReplyCodeStackedBarCard({ sx }: { sx?: SxProps }): React.J
   }, [checkSessionError]);
 
   return (
-    <Box sx={sx}>
+    <Box>
       <CardLoading title={t('Reply Code Distribution')} isLoading={loading} errorMsg={errorMsg}>
         {data ? <HourlyReplyCodeChart data={data} /> : null}
       </CardLoading>

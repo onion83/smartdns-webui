@@ -46,7 +46,7 @@ export default function ClientLayout({ children }: LayoutProps): React.JSX.Eleme
       <SideNav onActiveItem={handleActiveItem} uptimeKey={uptimeKey} />
       <Box sx={{ display: 'flex', flex: '1 1 auto', flexDirection: 'column', pl: { lg: 'var(--SideNav-width)' } }}>
         <MainNav pageTitle={pageTitle} onRestarted={handleRestarted} />
-        <Container maxWidth={false} sx={{ py: '32px' }}>
+        <Container maxWidth={false} sx={{ pt: '16px', pb: '32px' }}>
           {children}
         </Container>
         <Footer />

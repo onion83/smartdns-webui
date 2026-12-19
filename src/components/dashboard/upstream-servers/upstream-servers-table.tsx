@@ -7,7 +7,8 @@ import {
   useMaterialReactTable,
   type MRT_ColumnDef as MRTColumnDef,
 } from 'material-react-table';
-import { Card, IconButton, Tooltip } from '@mui/material';
+import { Card, IconButton } from '@mui/material';
+import { HintTooltip } from '@/components/common/hint-tooltip';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { createTheme, useColorScheme } from '@mui/material/styles';
 import { type UpStreamServers, smartdnsServer } from '@/lib/backend/server';
@@ -212,11 +213,11 @@ function TableUpstreamServers(): React.JSX.Element {
       }
       : undefined,
     renderTopToolbarCustomActions: () => (
-      <Tooltip arrow title={t("Refresh Data")}>
+      <HintTooltip arrow title={t("Refresh Data")}>
         <IconButton onClick={async () => fetchData()}>
           <RefreshIcon />
         </IconButton>
-      </Tooltip>
+      </HintTooltip>
     ),
     onColumnVisibilityChange: (updaterOrValue) => {
         setColumnVisibility((prev) => {

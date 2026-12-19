@@ -1,5 +1,9 @@
 import type { NavItemConfig } from '@/types/nav';
 
+function normalizePath(path: string): string {
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
 export function isNavItemActive({
   disabled,
   external,
@@ -11,17 +15,21 @@ export function isNavItemActive({
     return false;
   }
 
+  const normalizedPathname = normalizePath(pathname);
+
   if (matcher) {
+    const normalizedMatcherHref = normalizePath(matcher.href);
+
     if (matcher.type === 'startsWith') {
-      return pathname.startsWith(matcher.href);
+      return normalizedPathname.startsWith(normalizedMatcherHref);
     }
 
     if (matcher.type === 'equals') {
-      return pathname === matcher.href;
+      return normalizedPathname === normalizedMatcherHref;
     }
 
     return false;
   }
 
-  return pathname === href;
+  return normalizedPathname === normalizePath(href);
 }

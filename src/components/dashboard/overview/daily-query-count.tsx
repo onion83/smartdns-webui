@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import { useColorScheme, useTheme, type SxProps } from '@mui/material/styles';
+import { useColorScheme, useTheme } from '@mui/material/styles';
 import { smartdnsServer } from '@/lib/backend/server';
 import type { DailyQueryCountResponse } from '@/lib/backend/server';
 import { useUser } from '@/hooks/use-user';
@@ -24,7 +24,6 @@ export interface DailyQueryCountProps {
   queryCount: DailyQueryCountResponse;
   setTitle: (title: string) => void;
   setTitleAction: (action: React.ReactNode) => void;
-  sx?: SxProps;
 }
 
 function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQueryCountProps): React.JSX.Element {
@@ -122,7 +121,7 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
 
   return (<Box
     sx={{
-      height: '200px',
+      height: 260,
     }}>
     <Line
       ref={myChartRef}
@@ -154,6 +153,7 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
           },
           y: {
             grid: { color: gridColor },
+            border: { display: true, color: gridColor, width: 1 },
           },
         },
         layout: {
@@ -191,7 +191,7 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
   </Box>);
 }
 
-export function DailyQueryCountCard(sx: SxProps): React.JSX.Element {
+export function DailyQueryCountCard(): React.JSX.Element {
   const { checkSessionError } = useUser();
   const [queryCount, setQueryCount] = React.useState<DailyQueryCountResponse | null>(null);
   const [loading, setLoading] = React.useState<boolean>(true);
@@ -238,7 +238,7 @@ export function DailyQueryCountCard(sx: SxProps): React.JSX.Element {
       titleAction={titleAction}
       isLoading={loading}
       errorMsg={errorMsg}>
-      {queryCount ? <DailyQueryCountTable queryCount={queryCount} sx={sx} setTitle={setTitle} setTitleAction={setTitleAction} /> : null}
+      {queryCount ? <DailyQueryCountTable queryCount={queryCount} setTitle={setTitle} setTitleAction={setTitleAction} /> : null}
     </CardLoading>
   </Box>);
 }

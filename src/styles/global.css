@@ -57,7 +57,15 @@ body {
   z-index: 20;
 }
 
-.dashboard-drag-layout .react-grid-item > div {
+/* Browser resize changes the metrics row count. Keep a short transition so the
+   snap is not harsh, but avoid the 200ms lag that looks like wobbling. */
+.dashboard-drag-layout.dashboard-drag-resizing .react-grid-item {
+  transition-duration: 120ms;
+}
+
+/* Cards that are the item's direct child (Top Clients / Top Domains) must keep
+   their natural height; only wrapper divs stretch to fill the cell. */
+.dashboard-drag-layout .react-grid-item > div:not(.MuiCard-root) {
   height: 100%;
 }
 
@@ -68,6 +76,76 @@ body {
 
 .dashboard-drag-layout .react-grid-item.react-draggable-dragging .MuiCardHeader-root {
   cursor: grabbing;
+}
+
+/* A locked layout is read-only: never show drag affordances or block text selection. */
+.dashboard-drag-layout.dashboard-drag-locked .react-grid-item,
+.dashboard-drag-layout.dashboard-drag-locked .react-grid-item > div,
+.dashboard-drag-layout.dashboard-drag-locked .MuiCardHeader-root,
+.dashboard-drag-layout.dashboard-drag-locked canvas {
+  cursor: default;
+}
+
+.dashboard-drag-layout.dashboard-drag-locked .MuiCardHeader-root {
+  user-select: auto;
+}
+
+/* Keep card headers measurable before the compact drag-collapse is applied. */
+.dashboard-drag-layout.dashboard-drag-measuring .react-grid-item[data-drag-card="chart"] .MuiCard-root > :not(.MuiCardHeader-root),
+.dashboard-drag-layout.dashboard-drag-compact-dragging .react-grid-item[data-drag-card="chart"] .MuiCard-root > :not(.MuiCardHeader-root) {
+  display: none !important;
+}
+
+/* Compact layouts: while dragging, collapse every panel to its measured
+   header height so touch dragging does not fight tall chart content. */
+.dashboard-drag-layout.dashboard-drag-compact-dragging .react-grid-item[data-drag-card="chart"] {
+  height: var(--drag-collapsed-height, 56px) !important;
+  overflow: hidden;
+}
+
+.dashboard-drag-layout.dashboard-drag-compact-dragging .react-grid-item[data-drag-card="chart"] > div {
+  height: var(--drag-collapsed-height, 56px) !important;
+  overflow: hidden;
+}
+
+.dashboard-drag-layout.dashboard-drag-compact-dragging .react-grid-item[data-drag-card="chart"] > div > .MuiCard-root {
+  height: var(--drag-collapsed-height, 56px) !important;
+  overflow: hidden;
+}
+
+/* Once a drag is armed (or on wide screens where it starts immediately),
+   starting from a title must not trigger native page scrolling. Before that,
+   narrow screens keep normal vertical scrolling so lower panels are reachable. */
+.dashboard-drag-layout:not(.dashboard-drag-compact):not(.dashboard-drag-locked) .MuiCardHeader-root,
+.dashboard-drag-layout.dashboard-drag-compact.dashboard-drag-armed .MuiCardHeader-root {
+  touch-action: none;
+}
+
+.dashboard-drag-layout.dashboard-drag-compact:not(.dashboard-drag-armed) .MuiCardHeader-root {
+  touch-action: pan-y;
+}
+
+/* Visual feedback while the long press is being held. */
+.dashboard-drag-layout .MuiCardHeader-root.dashboard-drag-long-pressing {
+  position: relative;
+  opacity: 0.75;
+  transform: scale(0.98);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.dashboard-drag-layout .MuiCardHeader-root.dashboard-drag-long-pressing::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--mui-palette-primary-main);
+  animation: dashboard-long-press-progress 500ms linear forwards;
+}
+
+@keyframes dashboard-long-press-progress {
+  from { width: 0; }
+  to { width: 100%; }
 }
 
 .dashboard-drag-layout .react-grid-placeholder {

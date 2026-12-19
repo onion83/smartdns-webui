@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import type { SxProps } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -18,7 +17,6 @@ import { useTranslation } from 'react-i18next';
 
 export interface TopDomainsProps {
   domains: TopDomains[];
-  sx?: SxProps;
 }
 
 function TopDomainsTable({ domains }: TopDomainsProps): React.JSX.Element {
@@ -60,7 +58,7 @@ function TopDomainsTable({ domains }: TopDomainsProps): React.JSX.Element {
   );
 }
 
-export function TopDomainsCard(sx: SxProps): React.JSX.Element {
+export function TopDomainsCard(): React.JSX.Element {
   const { checkSessionError } = useUser();
   const [domains, setDomains] = React.useState<TopDomains[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
@@ -92,7 +90,7 @@ export function TopDomainsCard(sx: SxProps): React.JSX.Element {
   return (
     <Box>
       <CardLoading title={t("Top Domains")} isLoading={loading} errorMsg={errorMsg}>
-        <TopDomainsTable domains={domains} sx={sx} />
+        <TopDomainsTable domains={domains} />
       </CardLoading>
     </Box>
   )

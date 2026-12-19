@@ -21,12 +21,12 @@ import {
 	TableRow,
 	TextField,
 	FormControlLabel,
-	Tooltip,
 	Typography,
 	Checkbox,
 	MenuItem,
 	alpha,
 } from "@mui/material";
+import { HintTooltip } from "@/components/common/hint-tooltip";
 import { smartdnsServer, type DomainResolveChain, type DnsServerQueryResult } from "@/lib/backend/server";
 import { TraceGraph, TraceActions, TraceEventList } from "./trace-graph";
 import { SearchOutlined, ContentCopyOutlined, ArrowForwardOutlined, CheckCircleOutlined } from "@mui/icons-material";
@@ -103,11 +103,11 @@ function CopyButton({ text }: { text: string }): React.JSX.Element {
 	}, [text]);
 
 	return (
-		<Tooltip title={copied ? t("Copied!") : t("Copy")}>
+		<HintTooltip title={copied ? t("Copied!") : t("Copy")}>
 			<IconButton size="small" onClick={handleCopy} sx={{ ml: 0.5, opacity: 0.6, "&:hover": { opacity: 1 } }}>
 				{copied ? <CheckCircleOutlined fontSize="small" sx={{ color: "success.main" }} /> : <ContentCopyOutlined fontSize="small" />}
 			</IconButton>
-		</Tooltip>
+		</HintTooltip>
 	);
 }
 
@@ -213,14 +213,14 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 						{chain.matched_pattern && !isPass && (
 							<>
 								<FlowArrow />
-								<Tooltip title={chain.matched_pattern}>
+								<HintTooltip title={chain.matched_pattern}>
 									<Chip
 										label={chain.matched_pattern.length > 40 ? chain.matched_pattern.slice(0, 37) + "..." : chain.matched_pattern}
 										size="small"
 										variant="outlined"
 										sx={{ fontFamily: "monospace", fontSize: "0.7rem", maxWidth: 300, overflow: "hidden" }}
 									/>
-								</Tooltip>
+								</HintTooltip>
 							</>
 						)}
 					</Stack>
@@ -655,9 +655,9 @@ function CheckDomainRuleInner(): React.JSX.Element {
 									/>
 								}
 								label={
-									<Tooltip title={t("Delete cached entries of the domain first, then re-query the servers")}>
+									<HintTooltip title={t("Delete cached entries of the domain first, then re-query the servers")}>
 										<Typography variant="body2">{t("Clear cache")}</Typography>
-									</Tooltip>
+									</HintTooltip>
 								}
 								sx={{ ml: 0 }}
 							/>
@@ -677,9 +677,9 @@ function CheckDomainRuleInner(): React.JSX.Element {
 									/>
 								}
 								label={
-									<Tooltip title={t("Force querying all servers in the group and clear the cached entries")}>
+									<HintTooltip title={t("Force querying all servers in the group and clear the cached entries")}>
 										<Typography variant="body2">{t("Query all servers")}</Typography>
-									</Tooltip>
+									</HintTooltip>
 								}
 								sx={{ ml: 0 }}
 							/>

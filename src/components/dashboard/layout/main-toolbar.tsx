@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
+import { HintTooltip } from '@/components/common/hint-tooltip';
 import Stack from '@mui/material/Stack';
 
 import { authClient } from '@/lib/auth/client';
@@ -57,12 +57,12 @@ export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Elemen
 			<Box sx={{ flexShrink: 0 }}>
 				<DarkModeSwitch />
 			</Box>
-			<Tooltip title={t('Restart Server')}>
+			<HintTooltip title={t('Restart Server')}>
 				<IconButton onClick={handleRestart} sx={{ flexShrink: 0 }}>
 					<RestartAlt />
 				</IconButton>
-			</Tooltip>
-			<Tooltip title={t('Sign out')}>
+			</HintTooltip>
+			<HintTooltip title={t('Sign out')}>
 				<IconButton
 					onClick={async (): Promise<void> => {
 						await handleSignOut();
@@ -71,7 +71,7 @@ export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Elemen
 				>
 					<LogoutOutlined />
 				</IconButton>
-			</Tooltip>
+			</HintTooltip>
 		</Stack>
 	);
 }
