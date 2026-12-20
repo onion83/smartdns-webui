@@ -520,6 +520,40 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 				</Card>
 			</Box>
 
+			{/* SOA TTL: shown only when the traced reply contains an SOA record */}
+			{chain.soa_ttl > 0 && (
+				<Box>
+					<SectionLabel>{t("SOA TTL")}</SectionLabel>
+					<Card variant="outlined" sx={{ mt: 0.75, p: 1.5 }}>
+						<Stack spacing={1}>
+							<Stack spacing={0.5} direction="row" alignItems="center">
+								<Typography variant="body2" color="text.secondary" sx={{ minWidth: 96 }}>
+									{t("SOA TTL")}:
+								</Typography>
+								<Chip
+									label={`${chain.soa_ttl}s`}
+									size="small"
+									variant="outlined"
+									color="primary"
+									sx={{ fontFamily: "monospace", fontSize: "0.7rem" }}
+								/>
+							</Stack>
+							<Stack spacing={0.5} direction="row" alignItems="center">
+								<Typography variant="body2" color="text.secondary" sx={{ minWidth: 96 }}>
+									{t("SOA minimum")}:
+								</Typography>
+								<Chip
+									label={`${chain.soa_minimum}s`}
+									size="small"
+									variant="outlined"
+									sx={{ fontFamily: "monospace", fontSize: "0.7rem" }}
+								/>
+							</Stack>
+						</Stack>
+					</Card>
+				</Box>
+			)}
+
 			{/* Section 5: Execution Chain (trace events are always requested) */}
 			{(chain.trace_events ?? []).length > 0 && (
 				<Box>

@@ -42,11 +42,11 @@ class DataServer {
         }
     }
 
-    async fetch<T>(path: string, method: string, headers: HeadersInit, bodyData: unknown, noSignOut = false): Promise<FetchResponse<T>> {
+    async fetch<T>(path: string, method: string, headers: HeadersInit, bodyData?: unknown, noSignOut = false): Promise<FetchResponse<T>> {
         try {
             let response;
-            if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
-
+            const bodyless = method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || bodyData === undefined;
+            if (bodyless) {
                 response = await fetch(path, {
                     method,
                     headers: {
@@ -474,6 +474,8 @@ export interface DomainResolveChain {
     final_cname: string;
     final_from: string;
     final_ttl: number;
+    soa_ttl: number;
+    soa_minimum: number;
     final_ping_ms: number;
     query_qtype: number;
     final_data: string;
@@ -803,6 +805,18 @@ class SmartDNSAPI {
             return { error: ret.error };
         }
         return { data: ret.data?.domains };
+    }
+
+    async DeleteCacheDomain(domain: string, qtype: number): Promise<{ error?: ServerError }> {
+        return this.server.fetch<null>(
+            `/api/cache/domains?domain=${encodeURIComponent(domain)}&qtype=${encodeURIComponent(qtype.toString())}`,
+            'DELETE',
+            {},
+        );
+    }
+
+    async DeleteCacheDomains(items: Array<{ domain: string; qtype: number }>): Promise<{ error?: ServerError }> {
+        return this.server.fetch<null>('/api/cache/domains', 'DELETE', {}, { items });
     }
 
     async GetOverView(): Promise<{ error?: ServerError, data?: OverViewStats | null }> {
