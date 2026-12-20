@@ -27,6 +27,7 @@ import "react-resizable/css/styles.css";
 
 const STORAGE_KEY = "smartdns-dashboard-layout-v2";
 const LOCK_STORAGE_KEY = "smartdns-dashboard-layout-locked-v1";
+const RESTART_WARNING_KEY = "restart-warning-dismissed";
 
 // Use one pixel per row so horizontal-only margins stay at 16px while each
 // item's height can match its content exactly. The 16px gap below every card
@@ -925,6 +926,7 @@ export function DraggableDashboardGrid(): React.JSX.Element {
   const handleReset = React.useCallback((): void => {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(RESTART_WARNING_KEY);
     } catch {
       // NOOP
     }

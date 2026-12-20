@@ -1,9 +1,18 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import { HintTooltip } from '@/components/common/hint-tooltip';
 import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
 import { authClient } from '@/lib/auth/client';
 import { logger } from '@/lib/default-logger';
@@ -17,10 +26,54 @@ interface MainToolBarProps {
 	onRestarted?: () => void;
 }
 
+const RESTART_WARNING_KEY = 'restart-warning-dismissed';
+
+const CODE_REF_SX = {
+	px: 0.5,
+	py: 0.125,
+	borderRadius: 0.5,
+	bgcolor: 'action.hover',
+	fontFamily: 'monospace',
+	fontSize: '0.85em',
+	whiteSpace: 'nowrap',
+} as const;
+
+function renderCodeRefs(text: string): React.ReactNode[] {
+	return text.split(/(`[^`]+`)/g).map((part, index) =>
+		part.startsWith('`') && part.endsWith('`') ? (
+			<Box component="span" key={index} sx={CODE_REF_SX}>
+				{part.slice(1, -1)}
+			</Box>
+		) : (
+			part
+		),
+	);
+}
+
 export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Element {
 	const { checkSession } = useUser();
 	const router = useRouter();
 	const { t } = useTranslation();
+	const [warningOpen, setWarningOpen] = React.useState(false);
+	const [dontRemind, setDontRemind] = React.useState(false);
+
+	const renderReminderLabel = React.useCallback(
+		(text: string): React.ReactNode => {
+			const marker = t('Reset Layout');
+			const index = text.indexOf(marker);
+			if (index === -1) {
+				return text;
+			}
+			return (
+				<React.Fragment>
+					{text.slice(0, index)}
+					<RestartAlt sx={{ fontSize: '1em', verticalAlign: 'middle', mx: 0.25 }} aria-hidden />
+					{text.slice(index)}
+				</React.Fragment>
+			);
+		},
+		[t],
+	);
 
 	const handleSignOut = React.useCallback(async (): Promise<void> => {
 		try {
@@ -52,26 +105,82 @@ export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Elemen
 		}
 	}, [onRestarted]);
 
+	const handleCloseWarning = React.useCallback((): void => {
+		setWarningOpen(false);
+		setDontRemind(false);
+	}, []);
+
+	const handleRestartClick = React.useCallback((): void => {
+		if (window.localStorage.getItem(RESTART_WARNING_KEY) === 'true') {
+			void handleRestart();
+			return;
+		}
+		setDontRemind(false);
+		setWarningOpen(true);
+	}, [handleRestart]);
+
+	const handleConfirmRestart = React.useCallback((): void => {
+		if (dontRemind) {
+			window.localStorage.setItem(RESTART_WARNING_KEY, 'true');
+		}
+		setWarningOpen(false);
+		void handleRestart();
+	}, [dontRemind, handleRestart]);
+
 	return (
-		<Stack direction='row' spacing={2} sx={{ alignItems: 'center' }}>
-			<Box sx={{ flexShrink: 0 }}>
-				<DarkModeSwitch />
-			</Box>
-			<HintTooltip title={t('Restart Server')}>
-				<IconButton onClick={handleRestart} sx={{ flexShrink: 0 }}>
-					<RestartAlt />
-				</IconButton>
-			</HintTooltip>
-			<HintTooltip title={t('Sign out')}>
-				<IconButton
-					onClick={async (): Promise<void> => {
-						await handleSignOut();
-					}}
-					sx={{ flexShrink: 0 }}
-				>
-					<LogoutOutlined />
-				</IconButton>
-			</HintTooltip>
-		</Stack>
+		<React.Fragment>
+			<Stack direction='row' spacing={2} sx={{ alignItems: 'center' }}>
+				<Box sx={{ flexShrink: 0 }}>
+					<DarkModeSwitch />
+				</Box>
+				<HintTooltip title={t('Restart Server')}>
+					<IconButton onClick={handleRestartClick} sx={{ flexShrink: 0 }}>
+						<RestartAlt />
+					</IconButton>
+				</HintTooltip>
+				<HintTooltip title={t('Sign out')}>
+					<IconButton
+						onClick={async (): Promise<void> => {
+							await handleSignOut();
+						}}
+						sx={{ flexShrink: 0 }}
+					>
+						<LogoutOutlined />
+					</IconButton>
+				</HintTooltip>
+			</Stack>
+			<Dialog open={warningOpen} onClose={handleCloseWarning} maxWidth="sm" fullWidth>
+				<DialogTitle>{t('Restart Server')}</DialogTitle>
+				<DialogContent>
+					<Stack spacing={2}>
+						<Alert severity="warning" sx={{ color: 'error.main' }}>
+							<Typography variant="body1" sx={{ fontWeight: 700 }}>
+								{t('Restart server warning')}
+							</Typography>
+						</Alert>
+						<Stack spacing={1}>
+							<Typography variant="body2">{renderCodeRefs(t('Restart warning docker'))}</Typography>
+							<Typography variant="body2">{renderCodeRefs(t('Restart warning systemd'))}</Typography>
+							<Typography variant="body2">{renderCodeRefs(t('Restart warning openrc'))}</Typography>
+						</Stack>
+						<FormControlLabel
+							control={
+								<Checkbox
+									checked={dontRemind}
+									onChange={(_event, checked) => setDontRemind(checked)}
+								/>
+							}
+						label={renderReminderLabel(t("Don't remind again"))}
+					/>
+					</Stack>
+				</DialogContent>
+				<DialogActions>
+					<Button onClick={handleCloseWarning}>{t('Cancel')}</Button>
+					<Button onClick={handleConfirmRestart} variant="contained" color="error">
+						{t('Confirm Restart')}
+					</Button>
+				</DialogActions>
+			</Dialog>
+		</React.Fragment>
 	);
 }

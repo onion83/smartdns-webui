@@ -54,6 +54,17 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
         return [10, 20, 50, 100].includes(parsed) ? parsed : 20;
     });
 
+    const handleClose = React.useCallback(() => {
+        setSearchTerm('');
+        onClose();
+    }, [onClose]);
+
+    React.useEffect(() => {
+        if (!open) {
+            setSearchTerm('');
+        }
+    }, [open]);
+
     React.useEffect(() => {
         localStorage.setItem('cachedDomainsRowsPerPage', rowsPerPage.toString());
     }, [rowsPerPage]);
@@ -70,17 +81,17 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
             const res = await smartdnsServer.GetCacheDomains();
             if (res.error) {
                 enqueueSnackbar(t("Failed to load cache domains"), { variant: 'error' });
-                onClose();
+                handleClose();
                 return;
             }
             setDomainList(res.data || []);
         } catch {
             enqueueSnackbar(t("Failed to load cache domains"), { variant: 'error' });
-            onClose();
+            handleClose();
         } finally {
             setLoading(false);
         }
-    }, [enqueueSnackbar, onClose]);
+    }, [enqueueSnackbar, handleClose]);
 
     React.useEffect(() => {
         if (open) {
@@ -264,7 +275,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
             variant="outlined"
             sx={PRIMARY_OUTLINED_SX}
             startIcon={compact ? undefined : <CloseOutlined />}
-            onClick={onClose}
+            onClick={handleClose}
             disabled={batchDeleting || flushing}
         >
             {t("Close")}
@@ -297,7 +308,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
     );
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
+        <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth>
             <DialogTitle>{t("Cached Domains")}</DialogTitle>
             <DialogContent>
                 <TextField

@@ -21,6 +21,53 @@ export function MainNav({ pageTitle, onRestarted }: MainNavProps): React.JSX.Ele
   const [openNav, setOpenNav] = React.useState<boolean>(false);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
+  const [showTitle, setShowTitle] = React.useState(!isMobile);
+  const headerRef = React.useRef<HTMLDivElement>(null);
+  const menuRef = React.useRef<HTMLButtonElement>(null);
+  const titleRef = React.useRef<HTMLDivElement>(null);
+  const titleMeasureRef = React.useRef<HTMLSpanElement>(null);
+  const uptimeRef = React.useRef<HTMLSpanElement>(null);
+  const toolsRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const header = headerRef.current;
+    const title = titleRef.current;
+    if (!header || !title) return;
+
+    const measure = () => {
+      const style = window.getComputedStyle(header);
+      const padding = (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+      const gap = (Number.parseFloat(style.columnGap || style.gap || '0') || 0) * 2;
+      const occupied = padding + gap
+        + (menuRef.current?.offsetWidth ?? 0)
+        + (uptimeRef.current?.offsetWidth ?? 0)
+        + (toolsRef.current?.offsetWidth ?? 0)
+        + 8;
+      const titleWidth = titleMeasureRef.current?.offsetWidth ?? title.scrollWidth ?? 0;
+      setShowTitle(header.clientWidth - occupied >= titleWidth);
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        window.removeEventListener('resize', measure);
+        window.removeEventListener('orientationchange', measure);
+      };
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    for (const node of [uptimeRef.current, toolsRef.current, menuRef.current]) {
+      if (node) observer.observe(node);
+    }
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+      observer.disconnect();
+    };
+  }, [isMobile, pageTitle]);
 
   return (
     <React.Fragment>
@@ -36,6 +83,7 @@ export function MainNav({ pageTitle, onRestarted }: MainNavProps): React.JSX.Ele
         }}
       >
         <Stack
+          ref={headerRef}
           direction="row"
           spacing={2}
           sx={{
@@ -48,6 +96,7 @@ export function MainNav({ pageTitle, onRestarted }: MainNavProps): React.JSX.Ele
         >
           <Stack sx={{ alignItems: 'center', minWidth: 0, flex: '0 1 auto' }} direction="row" spacing={2}>
             <IconButton
+              ref={menuRef}
               onClick={(): void => {
                 setOpenNav(true);
               }}
@@ -55,13 +104,33 @@ export function MainNav({ pageTitle, onRestarted }: MainNavProps): React.JSX.Ele
             >
               <MenuOutlined />
             </IconButton>
-            <Stack sx={{ minWidth: 0 }}>
+            <Stack
+              ref={titleRef}
+              sx={{
+                minWidth: 0,
+                width: showTitle ? 'auto' : 0,
+                overflow: 'hidden',
+                opacity: showTitle ? 1 : 0,
+                flexShrink: 1,
+                transition: 'opacity 120ms',
+              }}
+            >
               <Typography variant="h5" noWrap>
                 {pageTitle}
               </Typography>
             </Stack>
+            <Typography
+              ref={titleMeasureRef}
+              component="span"
+              variant="h5"
+              noWrap
+              sx={{ position: 'absolute', visibility: 'hidden', pointerEvents: 'none', left: -9999, top: 0 }}
+            >
+              {pageTitle}
+            </Typography>
           </Stack>
           <Box
+            ref={uptimeRef}
             component="span"
             sx={{
               display: { xs: 'block', lg: 'none' },
@@ -71,6 +140,7 @@ export function MainNav({ pageTitle, onRestarted }: MainNavProps): React.JSX.Ele
             <ServerUptime />
           </Box>
           <Box
+            ref={toolsRef}
             sx={{
               display: isMobile ? 'inline-flex' : 'flex',
               alignItems: 'center',

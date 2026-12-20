@@ -9,7 +9,7 @@ import { MainConfigPanel } from "@/components/dashboard/settings/main-config-pan
 import { TabContext, TabList, TabPanel } from "@mui/lab";
 import { Box, Card, CardContent, Tab } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { DescriptionOutlined, LockResetOutlined, LanguageOutlined } from "@mui/icons-material";
+import { DescriptionOutlined, LockResetOutlined, Translate } from "@mui/icons-material";
 
 const tabs = [
 	{
@@ -22,7 +22,7 @@ const tabs = [
 	},
 	{
 		label: "Language",
-		icon: <LanguageOutlined fontSize="small" sx={{ mr: 0.5 }} />,
+		icon: <Translate fontSize="small" sx={{ mr: 0.5 }} />,
 	},
 ];
 
