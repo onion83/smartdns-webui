@@ -306,5 +306,6 @@
   "Delete the old smartdns.db-wal and smartdns.db-shm files.": "Delete the old smartdns.db-wal and smartdns.db-shm files.",
   "Start the SmartDNS service, sign in again, and verify the database information on this page.": "Start the SmartDNS service, sign in again, and verify the database information on this page.",
   "Failed": "Failed",
-    "Live metrics disconnected. Reconnecting...": "Live metrics disconnected. Reconnecting..."
+    "Live metrics disconnected. Reconnecting...": "Live metrics disconnected. Reconnecting...",
+    "Save an empty Geosite list? This removes its domain rules.": "Save an empty Geosite list? This removes its domain rules."
 }

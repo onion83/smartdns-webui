@@ -946,8 +946,8 @@ class SmartDNSAPI {
         return ret;
     }
 
-    async SaveGeositeFile(tag: string, content: string): Promise<{ error?: ServerError }> {
-        const ret = await this.server.fetch<null>(`/api/config/geosite/file?tag=${encodeURIComponent(tag)}`, 'PUT', {}, { content });
+    async SaveGeositeFile(tag: string, content: string, allowEmpty = false): Promise<{ error?: ServerError }> {
+        const ret = await this.server.fetch<null>(`/api/config/geosite/file?tag=${encodeURIComponent(tag)}`, 'PUT', {}, { content, allow_empty: allowEmpty });
         return ret;
     }
 

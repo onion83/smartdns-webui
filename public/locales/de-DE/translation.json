@@ -300,5 +300,6 @@
   "Start the SmartDNS service, sign in again, and verify the database information on this page.": "Starten Sie den SmartDNS-Dienst, melden Sie sich erneut an und prüfen Sie die Datenbankinformationen auf dieser Seite.",
   "Close": "Schließen",
   "Failed": "Fehlgeschlagen",
-    "Live metrics disconnected. Reconnecting...": "Live-Metriken getrennt. Verbindung wird wiederhergestellt..."
+    "Live metrics disconnected. Reconnecting...": "Live-Metriken getrennt. Verbindung wird wiederhergestellt...",
+    "Save an empty Geosite list? This removes its domain rules.": "Leere Geosite-Liste speichern? Dadurch werden ihre Domainregeln entfernt."
 }
