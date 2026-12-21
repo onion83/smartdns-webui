@@ -299,5 +299,6 @@
   "Delete the old smartdns.db-wal and smartdns.db-shm files.": "Löschen Sie die alten Dateien smartdns.db-wal und smartdns.db-shm.",
   "Start the SmartDNS service, sign in again, and verify the database information on this page.": "Starten Sie den SmartDNS-Dienst, melden Sie sich erneut an und prüfen Sie die Datenbankinformationen auf dieser Seite.",
   "Close": "Schließen",
-  "Failed": "Fehlgeschlagen"
+  "Failed": "Fehlgeschlagen",
+    "Live metrics disconnected. Reconnecting...": "Live-Metriken getrennt. Verbindung wird wiederhergestellt..."
 }

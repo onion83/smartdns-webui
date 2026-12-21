@@ -90,14 +90,8 @@ export function UserProvider({ children }: UserProviderProps): React.JSX.Element
       return;
     }
 
-    if (typeof e === 'string') {
-      return;
-    }
-  
-    if (e instanceof Error) {
-      setState((prev) => ({ ...prev, user: null, error: e.message, isLoading: false }));
-    }
-    
+    // Transport and API failures belong to the requesting panel. Only an
+    // authentication failure should trigger a session recheck.
   }, [checkSession]);
 
   return <UserContext.Provider value={{ ...state, checkSession, checkSessionError, setUserKey, setXtermSocket, setXtermBuff }}>{children}</UserContext.Provider>;

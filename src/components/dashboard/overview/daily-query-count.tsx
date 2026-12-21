@@ -1,5 +1,7 @@
 "use client";
 
+import { startPolling } from '@/lib/polling';
+import { dayLabel, nextLocalMidnight } from '@/lib/dashboard-time';
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import { useColorScheme, useTheme } from '@mui/material/styles';
@@ -69,8 +71,8 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
           const startDate = queryCountList[end].day;
           
 
-          const startTimestamp = new Date(`${startDate} 00:00:00`).getTime();
-          let endTimestamp = new Date(`${endDate} 00:00:00`).getTime();
+          const startTimestamp = new Date(`${startDate}T00:00:00`).getTime();
+          let endTimestamp = new Date(`${endDate}T00:00:00`).getTime();
 
           let totalCount = 0;
           for (let i = end; i > start; i--) {
@@ -83,7 +85,7 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
           }
 
           if (includeNextRange) {
-            endTimestamp += 86400000;
+            endTimestamp = nextLocalMidnight(endTimestamp);
           }
 
           if (endTimestamp > queryTimestamp) {
@@ -126,12 +128,7 @@ function DailyQueryCountTable({ queryCount, setTitle, setTitleAction }: DailyQue
     <Line
       ref={myChartRef}
       data={{
-        labels: queryCount.daily_query_count.map((data) => {
-          const date = new Date(data.day);
-          const moth = (date.getMonth() + 1).toString().padStart(2, '0');
-          const monthDate = date.getDate().toString().padStart(2, '0');
-          return `${moth}-${monthDate}`;
-        }),
+        labels: queryCount.daily_query_count.map((data) => dayLabel(data.day)),
         datasets: [
           {
             label: t("Query Count"),
@@ -199,39 +196,21 @@ export function DailyQueryCountCard(): React.JSX.Element {
   const { t } = useTranslation();
   const [title, setTitle] = React.useState<string>("");
   const [titleAction, setTitleAction] = React.useState<React.ReactNode | null>(null);
-  const isMounted = React.useRef(true);
 
-  React.useEffect(() => {
-    const fetchData = async (): Promise<void> => {
-      if (!isMounted.current) {
-        return;
-      }
-
-      const data = await smartdnsServer.GetDailyQueryCount();
-      if (data.error) {
-        await checkSessionError?.(data.error);
-        setErrorMsg(smartdnsServer.getErrorMessage(data.error));
-        setTimeout(fetchData, 3000);
-        return;
-      }
-
-      if (data.data === null || data.data === undefined) {
-        return;
-      }
-
-      setQueryCount(data.data);
-      setLoading(false);
-      setErrorMsg(null);
-    };
-
-    void fetchData();
-    const fetchTimer = setInterval(fetchData, 60000);
-
-    return (): void => {
-      clearInterval(fetchTimer);
-      isMounted.current = false;
-    };
-  }, [checkSessionError]);
+  React.useEffect(() => startPolling(async (signal) => {
+    const data = await smartdnsServer.GetDailyQueryCount(signal);
+    if (signal.aborted) return false;
+    if (data.error) {
+      setErrorMsg(smartdnsServer.getErrorMessage(data.error));
+      await checkSessionError?.(data.error);
+      return false;
+    }
+    if (!data.data) return false;
+    setQueryCount(data.data);
+    setLoading(false);
+    setErrorMsg(null);
+    return true;
+  }), [checkSessionError]);
 
   return (<Box>
     <CardLoading title={t(title)}

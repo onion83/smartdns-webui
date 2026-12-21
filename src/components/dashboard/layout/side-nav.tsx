@@ -19,14 +19,11 @@ import { useTranslation } from 'react-i18next';
 import { useUser } from '@/hooks/use-user';
 import { ServerUptime } from './server-uptime';
 
-type OnActiveItemType = (item: NavItemConfig) => void;
-
 export interface SideNavProps {
-  onActiveItem?: OnActiveItemType;
   uptimeKey?: number;
 }
 
-export function SideNav({ onActiveItem, uptimeKey }: SideNavProps): React.JSX.Element {
+export function SideNav({ uptimeKey }: SideNavProps): React.JSX.Element {
   const pathname = usePathname();
 
   return (
@@ -71,14 +68,14 @@ export function SideNav({ onActiveItem, uptimeKey }: SideNavProps): React.JSX.El
       </Box>
       <Divider sx={{ borderColor: 'var(--mui-palette-divider)' }} />
       <Box component="nav" sx={{ flex: '1 1 auto', p: '12px' }}>
-        <RenderNavItems onActiveItem={onActiveItem} pathname={pathname} items={navItems} />
+        <RenderNavItems pathname={pathname} items={navItems} />
       </Box>
       <Divider sx={{ borderColor: 'var(--mui-palette-divider)' }} />
     </Box>
   );
 }
 
-function RenderNavItems({ onActiveItem, items = [], pathname }: { onActiveItem?: OnActiveItemType; items?: NavItemConfig[]; pathname: string }): React.JSX.Element {
+function RenderNavItems({ items = [], pathname }: { items?: NavItemConfig[]; pathname: string }): React.JSX.Element {
   const { t } = useTranslation();
   const { user } = useUser();
 
@@ -91,12 +88,6 @@ function RenderNavItems({ onActiveItem, items = [], pathname }: { onActiveItem?:
     }
 
     acc.push(<NavItem key={key} pathname={pathname} title={t(title)} {...item} />);
-
-    const { disabled, external, href, matcher } = curr;
-    const active = isNavItemActive({ disabled, external, href, matcher, pathname });
-    if (active && onActiveItem && curr) {
-      onActiveItem(curr);
-    }
 
     return acc;
   }, []);

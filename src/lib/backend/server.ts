@@ -42,8 +42,14 @@ class DataServer {
         }
     }
 
-    async fetch<T>(path: string, method: string, headers: HeadersInit, bodyData?: unknown, noSignOut = false): Promise<FetchResponse<T>> {
+    async fetch<T>(path: string, method: string, headers: HeadersInit, bodyData?: unknown, noSignOut = false, signal?: AbortSignal): Promise<FetchResponse<T>> {
+        const controller = new AbortController();
+        const abort = (): void => controller.abort(signal?.reason);
+        if (signal?.aborted) abort();
+        else signal?.addEventListener('abort', abort, { once: true });
+        const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), 45000);
         try {
+            const requestSignal = controller.signal;
             let response;
             const bodyless = method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || bodyData === undefined;
             if (bodyless) {
@@ -54,6 +60,7 @@ class DataServer {
                         ...headers,
                     },
                     credentials: 'include',
+                    signal: requestSignal,
                 });
             } else {
                 response = await fetch(path, {
@@ -64,6 +71,7 @@ class DataServer {
                     },
                     body: JSON.stringify(bodyData),
                     credentials: 'include',
+                    signal: requestSignal,
                 });
             }
 
@@ -90,6 +98,9 @@ class DataServer {
             return { data: await response.json() as T };
         } catch (error) {
             return { error: error as ServerError };
+        } finally {
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', abort);
         }
     }
 }
@@ -716,8 +727,8 @@ class SmartDNSAPI {
         return { data: ret.data.upstream_server_list };
     }
 
-    async GetTopClients(): Promise<{ error?: ServerError, data?: TopClients[] | null }> {
-        const ret = await this.server.fetch<TopClientsResponse>('/api/stats/top/client', 'GET', {}, {});
+    async GetTopClients(signal?: AbortSignal): Promise<{ error?: ServerError, data?: TopClients[] | null }> {
+        const ret = await this.server.fetch<TopClientsResponse>('/api/stats/top/client', 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }
@@ -729,8 +740,8 @@ class SmartDNSAPI {
         return { data: ret.data.client_top_list };
     }
 
-    async GetTopDomains(): Promise<{ error?: ServerError, data?: TopDomains[] }> {
-        const ret = await this.server.fetch<TopDomainsResponse>('/api/stats/top/domain', 'GET', {}, {});
+    async GetTopDomains(signal?: AbortSignal): Promise<{ error?: ServerError, data?: TopDomains[] }> {
+        const ret = await this.server.fetch<TopDomainsResponse>('/api/stats/top/domain', 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }
@@ -742,8 +753,8 @@ class SmartDNSAPI {
         return { data: ret.data.domain_top_list };
     }
 
-    async GetDomainGroupQueryCount(): Promise<{ error?: ServerError, data?: DomainGroupQueryCount[] }> {
-        const ret = await this.server.fetch<DomainGroupQueryCountResponse>('/api/stats/domain-group-query-count', 'GET', {}, {});
+    async GetDomainGroupQueryCount(signal?: AbortSignal): Promise<{ error?: ServerError, data?: DomainGroupQueryCount[] }> {
+        const ret = await this.server.fetch<DomainGroupQueryCountResponse>('/api/stats/domain-group-query-count', 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }
@@ -755,8 +766,8 @@ class SmartDNSAPI {
         return { data: ret.data.domain_group_query_count };
     }
 
-    async GetDomainTypeQueryCount(): Promise<{ error?: ServerError, data?: DomainTypeQueryCount[] }> {
-        const ret = await this.server.fetch<DomainTypeQueryCountResponse>('/api/stats/domain-type-query-count', 'GET', {}, {});
+    async GetDomainTypeQueryCount(signal?: AbortSignal): Promise<{ error?: ServerError, data?: DomainTypeQueryCount[] }> {
+        const ret = await this.server.fetch<DomainTypeQueryCountResponse>('/api/stats/domain-type-query-count', 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }
@@ -824,11 +835,11 @@ class SmartDNSAPI {
         return ret;
     }
 
-    async GetHourlyQueryCount(pastHours?: number): Promise<{ error?: ServerError, data?: HourlyQueryCountResponse | null }> {
+    async GetHourlyQueryCount(pastHours?: number, signal?: AbortSignal): Promise<{ error?: ServerError, data?: HourlyQueryCountResponse | null }> {
         const path = pastHours === undefined
             ? '/api/stats/hourly-query-count'
             : `/api/stats/hourly-query-count?past_hours=${pastHours}`;
-        const ret = await this.server.fetch<HourlyQueryCountResponse>(path, 'GET', {}, {});
+        const ret = await this.server.fetch<HourlyQueryCountResponse>(path, 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }
@@ -840,8 +851,8 @@ class SmartDNSAPI {
         return { data: ret.data };
     }
 
-    async GetHourlyReplyCodeStats(): Promise<{ error?: ServerError, data?: HourlyReplyCodeStatsResponse | null }> {
-        const ret = await this.server.fetch<HourlyReplyCodeStatsResponse>('/api/stats/hourly-reply-code-stats', 'GET', {}, {});
+    async GetHourlyReplyCodeStats(signal?: AbortSignal): Promise<{ error?: ServerError, data?: HourlyReplyCodeStatsResponse | null }> {
+        const ret = await this.server.fetch<HourlyReplyCodeStatsResponse>('/api/stats/hourly-reply-code-stats', 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }
@@ -853,8 +864,8 @@ class SmartDNSAPI {
         return { data: ret.data };
     }
 
-    async GetHourlyQueryLatency(): Promise<{ error?: ServerError, data?: HourlyQueryLatencyResponse | null }> {
-        const ret = await this.server.fetch<HourlyQueryLatencyResponse>('/api/stats/hourly-query-latency', 'GET', {}, {});
+    async GetHourlyQueryLatency(signal?: AbortSignal): Promise<{ error?: ServerError, data?: HourlyQueryLatencyResponse | null }> {
+        const ret = await this.server.fetch<HourlyQueryLatencyResponse>('/api/stats/hourly-query-latency', 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }
@@ -866,8 +877,8 @@ class SmartDNSAPI {
         return { data: ret.data };
     }
 
-    async GetDailyQueryCount(): Promise<{ error?: ServerError, data?: DailyQueryCountResponse | null }> {
-        const ret = await this.server.fetch<DailyQueryCountResponse>('/api/stats/daily-query-count', 'GET', {}, {});
+    async GetDailyQueryCount(signal?: AbortSignal): Promise<{ error?: ServerError, data?: DailyQueryCountResponse | null }> {
+        const ret = await this.server.fetch<DailyQueryCountResponse>('/api/stats/daily-query-count', 'GET', {}, {}, false, signal);
         if (ret.error) {
             return { error: ret.error };
         }

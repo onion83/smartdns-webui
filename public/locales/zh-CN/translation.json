@@ -318,5 +318,6 @@
     "Copy the selected backup file over smartdns.db.": "将所选备份文件复制并覆盖 smartdns.db。",
     "Delete the old smartdns.db-wal and smartdns.db-shm files.": "删除旧的 smartdns.db-wal 和 smartdns.db-shm 文件。",
     "Start the SmartDNS service, sign in again, and verify the database information on this page.": "启动 SmartDNS 服务，重新登录并确认本页面的数据库信息正常。",
-    "Failed": "失败"
+    "Failed": "失败",
+    "Live metrics disconnected. Reconnecting...": "实时指标连接已断开，正在重连……"
 }

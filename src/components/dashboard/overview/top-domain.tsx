@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from 'react';
+import { startPolling } from '@/lib/polling';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -8,7 +9,7 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { smartdnsServer } from '@/lib/backend/server';
-import type { ServerError, TopDomains } from '@/lib/backend/server';
+import type { TopDomains } from '@/lib/backend/server';
 import { useUser } from '@/hooks/use-user';
 import { CardLoading } from './card-loading';
 import { paths } from '@/paths';
@@ -65,27 +66,20 @@ export function TopDomainsCard(): React.JSX.Element {
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const { t } = useTranslation();
 
-  React.useEffect(() => {
-    const fetchData = async (): Promise<void> => {
-      const data = await smartdnsServer.GetTopDomains();
-      if (data.error) {
-        await checkSessionError?.(data.error);
-        setErrorMsg(smartdnsServer.getErrorMessage(data.error));
-        return;
-      }
-
-      if (data.data === null) {
-        return;
-      }
-
-      setDomains(data.data || []);
-      setLoading(false);
-    };
-
-    fetchData().catch(async (error: unknown) => {
-      await checkSessionError?.(error as ServerError);
-    });
-  }, [checkSessionError]);
+  React.useEffect(() => startPolling(async (signal) => {
+    const data = await smartdnsServer.GetTopDomains(signal);
+    if (signal.aborted) return false;
+    if (data.error) {
+      setErrorMsg(smartdnsServer.getErrorMessage(data.error));
+      await checkSessionError?.(data.error);
+      return false;
+    }
+    if (!data.data) return false;
+    setDomains(data.data);
+    setErrorMsg(null);
+    setLoading(false);
+    return true;
+  }), [checkSessionError]);
 
   return (
     <Box>

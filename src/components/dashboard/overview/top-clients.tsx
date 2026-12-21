@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from 'react';
+import { startPolling } from '@/lib/polling';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -65,25 +66,20 @@ export function TopClientsCard(): React.JSX.Element {
 
   const { t } = useTranslation();
 
-  React.useEffect(() => {
-    const fetchData = async (): Promise<void> => {
-      const data = await smartdnsServer.GetTopClients();
-      if (data.error) {
-        await checkSessionError?.(data.error);
-        setErrorMsg(smartdnsServer.getErrorMessage(data.error));
-        return;
-      }
-
-      if (data.data === null || data.data === undefined) {
-        return;
-      }
-
-      setClients(data.data);
-      setLoading(false);
-    };
-
-    void fetchData();
-  }, [checkSessionError]);
+  React.useEffect(() => startPolling(async (signal) => {
+    const data = await smartdnsServer.GetTopClients(signal);
+    if (signal.aborted) return false;
+    if (data.error) {
+      setErrorMsg(smartdnsServer.getErrorMessage(data.error));
+      await checkSessionError?.(data.error);
+      return false;
+    }
+    if (!data.data) return false;
+    setClients(data.data);
+    setErrorMsg(null);
+    setLoading(false);
+    return true;
+  }), [checkSessionError]);
 
   return (
     <CardLoading title={t("Top Clients")} isLoading={loading} errorMsg={errorMsg}>

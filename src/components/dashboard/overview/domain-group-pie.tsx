@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from 'react';
+import { startPolling } from '@/lib/polling';
 import Box from '@mui/material/Box';
 import { smartdnsServer } from '@/lib/backend/server';
-import type { DomainGroupQueryCount, ServerError } from '@/lib/backend/server';
+import type { DomainGroupQueryCount } from '@/lib/backend/server';
 import { useUser } from '@/hooks/use-user';
 import { colorsForNames } from '@/lib/chart-colors';
 import { CardLoading } from './card-loading';
@@ -68,23 +69,20 @@ export function DomainGroupPieCard(): React.JSX.Element {
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const { t } = useTranslation();
 
-  React.useEffect(() => {
-    const fetchData = async (): Promise<void> => {
-      const data = await smartdnsServer.GetDomainGroupQueryCount();
-      if (data.error) {
-        await checkSessionError?.(data.error);
-        setErrorMsg(smartdnsServer.getErrorMessage(data.error));
-        return;
-      }
-
-      setGroups(data.data || []);
-      setLoading(false);
-    };
-
-    fetchData().catch(async (error: unknown) => {
-      await checkSessionError?.(error as ServerError);
-    });
-  }, [checkSessionError]);
+  React.useEffect(() => startPolling(async (signal) => {
+    const data = await smartdnsServer.GetDomainGroupQueryCount(signal);
+    if (signal.aborted) return false;
+    if (data.error) {
+      setErrorMsg(smartdnsServer.getErrorMessage(data.error));
+      await checkSessionError?.(data.error);
+      return false;
+    }
+    if (!data.data) return false;
+    setGroups(data.data);
+    setErrorMsg(null);
+    setLoading(false);
+    return true;
+  }), [checkSessionError]);
 
   return (
     <CardLoading title={t('Server Group Query Ratio')} isLoading={loading} errorMsg={errorMsg}>

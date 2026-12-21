@@ -1,5 +1,6 @@
 "use client";
 
+import { startPolling } from '@/lib/polling';
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -268,39 +269,21 @@ export function HourlyQueryLatencyCard(): React.JSX.Element {
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [showAll, setShowAll] = React.useState<boolean>(false);
   const { t } = useTranslation();
-  const isMounted = React.useRef(true);
 
-  React.useEffect(() => {
-    const fetchData = async (): Promise<void> => {
-      if (!isMounted.current) {
-        return;
-      }
-
-      const ret = await smartdnsServer.GetHourlyQueryLatency();
-      if (ret.error) {
-        await checkSessionError?.(ret.error);
-        setErrorMsg(smartdnsServer.getErrorMessage(ret.error));
-        setTimeout(fetchData, 3000);
-        return;
-      }
-
-      if (ret.data === null || ret.data === undefined) {
-        return;
-      }
-
-      setData(ret.data);
-      setLoading(false);
-      setErrorMsg(null);
-    };
-
-    void fetchData();
-    const fetchTimer = setInterval(fetchData, 60000);
-
-    return (): void => {
-      clearInterval(fetchTimer);
-      isMounted.current = false;
-    };
-  }, [checkSessionError]);
+  React.useEffect(() => startPolling(async (signal) => {
+    const ret = await smartdnsServer.GetHourlyQueryLatency(signal);
+    if (signal.aborted) return false;
+    if (ret.error) {
+      setErrorMsg(smartdnsServer.getErrorMessage(ret.error));
+      await checkSessionError?.(ret.error);
+      return false;
+    }
+    if (!ret.data) return false;
+    setData(ret.data);
+    setLoading(false);
+    setErrorMsg(null);
+    return true;
+  }), [checkSessionError]);
 
   return (
     <Box>

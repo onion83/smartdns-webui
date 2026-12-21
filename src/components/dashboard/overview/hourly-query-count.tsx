@@ -1,5 +1,6 @@
 "use client";
 
+import { startPolling } from '@/lib/polling';
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -21,15 +22,12 @@ const DISPLAY_HOURS = 24;
 const YESTERDAY_COLOR = '#06AAD6';
 
 function hourMinuteLabel(hour: string): string {
-  const date = new Date(hour);
-  const hours = date.getHours().toString().padStart(2, '0');
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  return `${hours}:${minutes}`;
+  return hour.slice(11, 16);
 }
 
 /** Key for the same hour-of-day one day earlier (matches backend hour labels). */
 function previousDayKey(hour: string): string {
-  const date = new Date(hour);
+  const date = new Date(hour.replace(" ", "T"));
   date.setDate(date.getDate() - 1);
   const y = date.getFullYear();
   const m = (date.getMonth() + 1).toString().padStart(2, '0');
@@ -177,43 +175,25 @@ export function HourlyQueryCountCard(): React.JSX.Element {
   const { t } = useTranslation();
   const [title, setTitle] = React.useState<string>("");
   const [titleAction, setTitleAction] = React.useState<React.ReactNode | null>(null);
-  const isMounted = React.useRef(true);
 
   const handleToggleCompare = React.useCallback((): void => {
     setCompareYesterday((previous: boolean) => !previous);
   }, []);
 
-  React.useEffect(() => {
-    const fetchData = async (): Promise<void> => {
-      if (!isMounted.current) {
-        return;
-      }
-
-      const data = await smartdnsServer.GetHourlyQueryCount(FETCH_HOURS);
-      if (data.error) {
-        await checkSessionError?.(data.error);
-        setErrorMsg(smartdnsServer.getErrorMessage(data.error));
-        setTimeout(fetchData, 3000);
-        return;
-      }
-
-      if (data.data === null || data.data === undefined) {
-        return;
-      }
-
-      setQueryCount(data.data);
-      setLoading(false);
-      setErrorMsg(null);
-    };
-
-    void fetchData();
-    const fetchTimer = setInterval(fetchData, 60000);
-
-    return (): void => {
-      clearInterval(fetchTimer);
-      isMounted.current = false;
-    };
-  }, [checkSessionError]);
+  React.useEffect(() => startPolling(async (signal) => {
+    const data = await smartdnsServer.GetHourlyQueryCount(FETCH_HOURS, signal);
+    if (signal.aborted) return false;
+    if (data.error) {
+      setErrorMsg(smartdnsServer.getErrorMessage(data.error));
+      await checkSessionError?.(data.error);
+      return false;
+    }
+    if (!data.data) return false;
+    setQueryCount(data.data);
+    setLoading(false);
+    setErrorMsg(null);
+    return true;
+  }), [checkSessionError]);
 
   return (<Box>
     <CardLoading title={t(title)}

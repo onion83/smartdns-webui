@@ -305,5 +305,6 @@
   "Copy the selected backup file over smartdns.db.": "Copy the selected backup file over smartdns.db.",
   "Delete the old smartdns.db-wal and smartdns.db-shm files.": "Delete the old smartdns.db-wal and smartdns.db-shm files.",
   "Start the SmartDNS service, sign in again, and verify the database information on this page.": "Start the SmartDNS service, sign in again, and verify the database information on this page.",
-  "Failed": "Failed"
+  "Failed": "Failed",
+    "Live metrics disconnected. Reconnecting...": "Live metrics disconnected. Reconnecting..."
 }

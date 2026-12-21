@@ -10,6 +10,7 @@ import LockOpenIcon from '@mui/icons-material/LockOpen';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import { Responsive, useContainerWidth, verticalCompactor } from 'react-grid-layout';
 import type { Layout, LayoutItem, ResponsiveLayouts } from 'react-grid-layout';
+import { readSavedLayoutItem } from '@/lib/dashboard-layout';
 import { useTranslation } from 'react-i18next';
 
 import { DailyQueryCountCard } from './daily-query-count';
@@ -390,20 +391,6 @@ function restoreHeightsAfterDrag(original: ResponsiveLayouts, dropped: Responsiv
   return result;
 }
 
-function isLayoutItem(value: unknown): value is LayoutItem {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const candidate = value as Partial<LayoutItem>;
-  return (
-    typeof candidate.i === "string" &&
-    typeof candidate.x === "number" &&
-    typeof candidate.y === "number" &&
-    typeof candidate.w === "number" &&
-    typeof candidate.h === "number"
-  );
-}
-
 /** Merge a saved layout with defaults so newly added cards still appear. */
 function mergeLayouts(saved: unknown): ResponsiveLayouts {
   const base: ResponsiveLayouts = {
@@ -424,17 +411,18 @@ function mergeLayouts(saved: unknown): ResponsiveLayouts {
     }
     const merged: LayoutItem[] = [...(base[breakpoint] ?? [])];
     for (const savedItem of savedItems) {
-      if (!isLayoutItem(savedItem) || !CARD_IDS.includes(savedItem.i as CardId)) {
+      const validItem = readSavedLayoutItem(savedItem, COLS[breakpoint as keyof typeof COLS]);
+      if (!validItem || !CARD_IDS.includes(validItem.i as CardId)) {
         continue;
       }
-      const index = merged.findIndex((entry) => entry.i === savedItem.i);
+      const index = merged.findIndex((entry) => entry.i === validItem.i);
       if (index !== -1) {
         merged[index] = {
           ...merged[index],
-          x: savedItem.x,
-          y: savedItem.y,
-          w: savedItem.w,
-          h: savedItem.h,
+          x: validItem.x,
+          y: validItem.y,
+          w: validItem.w,
+          h: validItem.h,
         };
       }
     }

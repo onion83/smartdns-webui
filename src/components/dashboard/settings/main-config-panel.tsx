@@ -31,7 +31,11 @@ function MainConfigPanelInner(): React.JSX.Element {
 		error: filesError,
 	} = useQuery({
 		queryKey: ["config", "conf-files"],
-		queryFn: () => smartdnsServer.GetConfFiles(),
+		queryFn: async () => {
+			const result = await smartdnsServer.GetConfFiles();
+			if (result.error) throw new Error(result.error.toString());
+			return result;
+		},
 	});
 
 	const confFiles = useMemo(() => confFilesData?.data ?? [], [confFilesData?.data]);
@@ -53,7 +57,11 @@ function MainConfigPanelInner(): React.JSX.Element {
 		error: contentError,
 	} = useQuery({
 		queryKey: ["config", "file", selectedPath],
-		queryFn: () => smartdnsServer.GetConfigFile(selectedPath!),
+		queryFn: async () => {
+			const result = await smartdnsServer.GetConfigFile(selectedPath!);
+			if (result.error) throw new Error(result.error.toString());
+			return result;
+		},
 		enabled: !!selectedPath,
 	});
 
@@ -64,12 +72,15 @@ function MainConfigPanelInner(): React.JSX.Element {
 	const [saving, setSaving] = React.useState(false);
 	const [saved, setSaved] = React.useState(false);
 	const [saveError, setSaveError] = React.useState("");
-	const [validating, setValidating] = React.useState(false);
+	const savedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	React.useEffect(() => () => {
+		if (savedTimer.current) clearTimeout(savedTimer.current);
+	}, []);
 
 	// When new file content arrives (and loading is done), update editor and track which file it belongs to
 	// Guard with !isLoadingContent to prevent stale content from being applied during file switch
 	React.useEffect(() => {
-		if (!isLoadingContent && serverContent && selectedPath) {
+		if (!isLoadingContent && fileData?.data && selectedPath && contentPath !== selectedPath) {
 			setContent(serverContent);
 			setContentPath(selectedPath);
 			setSavedContent(serverContent);
@@ -78,13 +89,13 @@ function MainConfigPanelInner(): React.JSX.Element {
 			}
 			setSaveError("");
 		}
-	}, [serverContent, selectedPath, isLoadingContent, contentPath]);
+	}, [serverContent, selectedPath, isLoadingContent, contentPath, fileData]);
 
 	// Only consider modified when content differs from last saved/loaded content
 	const isModified = contentPath === selectedPath && content !== savedContent;
 
 	const handleSave = React.useCallback(async () => {
-		if (!selectedPath) return;
+		if (!selectedPath || contentPath !== selectedPath || saving) return;
 		setSaving(true);
 		setSaveError("");
 		const { error } = await smartdnsServer.SaveConfigFile(selectedPath, content);
@@ -93,20 +104,7 @@ function MainConfigPanelInner(): React.JSX.Element {
 			setSaveError(error?.toString() ?? t("Failed to save configuration"));
 			return;
 		}
-		// Validate config after save
-		setValidating(true);
-		const validateResult = await smartdnsServer.ValidateConfig();
-		setValidating(false);
-		if (validateResult.error) {
-			setSaving(false);
-			setSaveError(validateResult.error?.toString() ?? t("Configuration validation failed"));
-			return;
-		}
-		if (!validateResult.data?.valid) {
-			setSaving(false);
-			setSaveError(validateResult.data?.message ?? t("Configuration validation failed"));
-			return;
-		}
+		// The backend validates the candidate before replacing the live file.
 		setSavedContent(content);
 		queryClient.setQueryData<{ error?: ServerError; data?: ConfigFileData | null }>(
 			["config", "file", selectedPath],
@@ -117,8 +115,9 @@ function MainConfigPanelInner(): React.JSX.Element {
 		);
 		setSaving(false);
 		setSaved(true);
-		setTimeout(() => setSaved(false), 3000);
-	}, [content, selectedPath, queryClient, t]);
+		if (savedTimer.current) clearTimeout(savedTimer.current);
+		savedTimer.current = setTimeout(() => setSaved(false), 3000);
+	}, [content, contentPath, selectedPath, saving, queryClient, t]);
 
 	const handleReset = React.useCallback(() => {
 		setContent(serverContent);
@@ -155,6 +154,7 @@ function MainConfigPanelInner(): React.JSX.Element {
 								color={file.type === "main" ? "primary" : "success"}
 								variant={file.path === selectedPath ? "filled" : "outlined"}
 								onClick={() => handleSelectFile(file.path)}
+									disabled={saving}
 								sx={{ cursor: "pointer" }}
 							/>
 						))
@@ -175,9 +175,9 @@ function MainConfigPanelInner(): React.JSX.Element {
 					<Stack sx={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
 						<CircularProgress size={32} />
 					</Stack>
-				) : content ? (
+				) : contentPath === selectedPath && selectedPath !== null ? (
 					<Box sx={{ flex: 1, minHeight: 0 }}>
-						<ConfigEditor content={content} onChange={setContent} maxHeight="100%" minHeight="0" />
+						<ConfigEditor content={content} onChange={setContent} readOnly={saving} maxHeight="100%" minHeight="0" />
 					</Box>
 				) : null}
 			</CardContent>
@@ -193,16 +193,16 @@ function MainConfigPanelInner(): React.JSX.Element {
 			)}
 			<Divider />
 			<CardActions sx={{ justifyContent: "flex-end", px: 2 }}>
-				<Button startIcon={<RefreshOutlined />} onClick={handleReset} disabled={isLoadingContent || !isModified}>
+				<Button startIcon={<RefreshOutlined />} onClick={handleReset} disabled={isLoadingContent || saving || !isModified}>
 					{t("Reset")}
 				</Button>
 				<Button
-					startIcon={validating ? <CircularProgress size={16} /> : <SaveOutlined />}
+					startIcon={saving ? <CircularProgress size={16} /> : <SaveOutlined />}
 					variant="contained"
 					onClick={handleSave}
-					disabled={isLoadingContent || saving || validating || !isModified}
+					disabled={isLoadingContent || saving || !isModified}
 				>
-					{validating ? t("Validating...") : t("Save")}
+					{saving ? t("Validating...") : t("Save")}
 				</Button>
 			</CardActions>
 		</Card>

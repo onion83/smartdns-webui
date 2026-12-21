@@ -21,6 +21,7 @@ import { AdaptiveNumber } from '@/components/common/adaptive-number';
 import { CachedDomainsDialog } from './cached-domains-dialog';
 import { paths } from '@/paths';
 import { useRouter } from 'next/navigation';
+import { subscribeMetrics } from '@/lib/metrics-stream';
 
 const totalCards = [
     {
@@ -40,7 +41,6 @@ const totalCards = [
             <AdaptiveNumber value={value as number | string} />
         ),
         icon: BlockOutlinedIcon,
-        onClick: undefined,
     },
     {
         accessor: 'qps',
@@ -101,7 +101,6 @@ const totalCards = [
             },
             loading: false,
         },
-        onClick: undefined,
     },
     {
         accessor: 'avg_query_time',
@@ -119,25 +118,10 @@ export function MetricsCards(): React.JSX.Element {
     const [loading, setLoading] = React.useState<boolean>(true);
     const [dataIndex, setDataIndex] = React.useState<number>(0);
     const [cacheDialogOpen, setCacheDialogOpen] = React.useState<boolean>(false);
-    const reconnectTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-    const socketRef = React.useRef<WebSocket | null>(null);
-    const doClose = React.useRef<boolean>(false);
     const { enqueueSnackbar } = useSnackbar();
     const router = useRouter();
     const [isSuspended, setIsSuspended] = React.useState<boolean>(false);
-    const connectRef = React.useRef<() => void>(() => { /* will be set below */ });
-
-    function close(): void {
-        if (reconnectTimeoutRef.current) {
-            clearTimeout(reconnectTimeoutRef.current);
-            reconnectTimeoutRef.current = null;
-        }
-
-        if (socketRef.current) {
-            socketRef.current.close();
-            socketRef.current = null;
-        }
-    }
+    const [disconnected, setDisconnected] = React.useState(false);
 
     const cardMessage = React.useCallback(async (msg: string) => {
         enqueueSnackbar(msg, { style: { whiteSpace: 'pre-line' } });
@@ -147,66 +131,18 @@ export function MetricsCards(): React.JSX.Element {
         setCacheDialogOpen(false);
     }, []);
 
-    const connect = React.useCallback((): void => {
-        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-        const socket = new WebSocket(`${protocol}://${window.location.host}/api/stats/metrics`);
-        socketRef.current = socket;
-        socket.onopen = () => {
-            setLoading(false);
-        }
+    React.useEffect(() => subscribeMetrics((data) => {
+        setDataIndex((previous) => previous + 1);
+        setCardData(data);
+        setIsSuspended(data.is_metrics_suspended);
+        setLoading(false);
+        setDisconnected(false);
+    }, () => setDisconnected(true)), []);
 
-        socket.onmessage = (event: MessageEvent) => {
-            try {
-                const data = JSON.parse(event.data as string) as Mertrics;
-                setDataIndex(prevIndex => prevIndex + 1);
-                setCardData(data);
-                setIsSuspended(data.is_metrics_suspended);
-            } catch {
-                // NOOP
-            }
-        }
-
-        socket.onclose = (_event: CloseEvent) => {
-            if (doClose.current) {
-                doClose.current = false;
-                return;
-            }
-
-            reconnectTimeoutRef.current = setTimeout(function reconnect() {
-                close();
-                connectRef.current();
-            }, 3000);
-        }
-    }, []);
-
-    React.useEffect(() => {
-        const blockedCard = totalCards.find(card => card.accessor === 'block_query_count');
-        if (blockedCard) {
-            (blockedCard as { onClick?: () => void }).onClick = () => router.push(`${paths.dashboard.queryLog}?is_blocked=true`);
-        }
-    }, [router]);
-
-    React.useEffect(() => {
-        const cacheCard = totalCards.find(card => card.accessor === 'cache_number');
-        if (cacheCard) {
-            (cacheCard as { onClick?: () => void }).onClick = () => setCacheDialogOpen(true);
-        }
-    }, []);
-
-    React.useEffect(() => {
-        connectRef.current = connect;
-    }, [connect]);
-
-    React.useEffect(() => {
-        connectRef.current();
-        return (): void => {
-            doClose.current = true;
-            close();
-        }
-    }, [connect]);
 
     return (
         <Box>
+            {disconnected ? <Alert severity="warning" sx={{ mb: 2 }}>{t("Live metrics disconnected. Reconnecting...")}</Alert> : null}
             {isSuspended ? <Grid>
                 <Box sx={{ height: '60px' }}>
                     <Alert severity="error">{t("Server request processing has been suspended, please check whether there is enough disk space.")}</Alert>
@@ -218,7 +154,9 @@ export function MetricsCards(): React.JSX.Element {
                         <MetricsCard title={card.title}
                             isloading={loading}
                             icon={card.icon}
-                            onClick={card.onClick ?? undefined}
+                            onClick={card.accessor === 'cache_number' ? () => setCacheDialogOpen(true)
+                                : card.accessor === 'block_query_count' ? () => router.push(`${paths.dashboard.queryLog}?is_blocked=true`)
+                                : undefined}
                             value={cardata?.[card.accessor] ?? 0}
                             bgcolor={card.bgcolor}
                             render={card.render}
