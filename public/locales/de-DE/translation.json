@@ -67,6 +67,8 @@
   "Cache Number": "Cache Anzahl",
   "Cached Domains": "Cache-Domänen",
   "TTL (s)": "TTL (s)",
+  "Search...": "Suchen...",
+  "Search": "Suchen",
   "Failed to load cache domains": "Cache-Domänen konnten nicht geladen werden",
   "Failed to delete cache domain": "Cache-Eintrag konnte nicht gelöscht werden",
   "Cache domain deleted": "Cache-Eintrag gelöscht",
@@ -167,6 +169,7 @@
   "UPTIME": "Laufzeit",
   "Restart Server": "Server neu starten",
   "Confirm Restart": "Neustart bestätigen",
+  "Redirecting to home in {{seconds}} seconds.": "Weiterleitung zur Startseite in {{seconds}} Sekunden.",
   "Restart server warning": "Ein Neustart beendet den aktuellen SmartDNS-Prozess. Stellen Sie sicher, dass ein externer Supervisor den Dienst automatisch wieder startet; andernfalls ist der Dienst nicht erreichbar und Sie müssen sich selbst darum kümmern.",
   "Restart warning docker": "Docker: `--restart always` angeben (oder in Compose `restart: always` setzen).",
   "Restart warning systemd": "Systemd: In der Unit unter `[Service]` `Restart=always` setzen.",
@@ -300,6 +303,5 @@
   "Start the SmartDNS service, sign in again, and verify the database information on this page.": "Starten Sie den SmartDNS-Dienst, melden Sie sich erneut an und prüfen Sie die Datenbankinformationen auf dieser Seite.",
   "Close": "Schließen",
   "Failed": "Fehlgeschlagen",
-    "Live metrics disconnected. Reconnecting...": "Live-Metriken getrennt. Verbindung wird wiederhergestellt...",
-    "Save an empty Geosite list? This removes its domain rules.": "Leere Geosite-Liste speichern? Dadurch werden ihre Domainregeln entfernt."
+    "Live metrics disconnected. Reconnecting...": "Live-Metriken getrennt. Verbindung wird wiederhergestellt..."
 }

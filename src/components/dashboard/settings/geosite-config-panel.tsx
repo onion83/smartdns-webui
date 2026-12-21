@@ -179,7 +179,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 			const { error: dlErr } = await smartdnsServer.DownloadGeositeFile(currentFile.name);
 			if (dlErr) {
 				setDownloading(false);
-				setUpdateMsg(dlErr?.toString() ?? t("Failed to download geosite files"));
+				setError(dlErr?.toString() ?? t("Failed to download geosite files"));
 				return;
 			}
 		}
@@ -194,11 +194,9 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 	const handleSave = React.useCallback(async () => {
 		if (!currentFile) return;
 		const rawContent = stripFileHeader(content);
-		const empty = rawContent.split("\n").every((line) => !line.trim() || line.trim().startsWith("#"));
-		if (empty && !window.confirm(t("Save an empty Geosite list? This removes its domain rules."))) return;
 		setSaving(true);
 		setError("");
-		const { error } = await smartdnsServer.SaveGeositeFile(currentFile.name, rawContent, empty);
+		const { error } = await smartdnsServer.SaveGeositeFile(currentFile.name, rawContent);
 		setSaving(false);
 		if (error) {
 			setError(error?.toString() ?? t("Failed to save file"));
@@ -308,8 +306,10 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 				) : null}
 			</CardContent>
 			{(error || listError) && (
-				<Alert severity="error" sx={{ mx: 2 }}>
-					{error || listError?.message}
+				<Alert severity="error" sx={{ mx: 2, whiteSpace: "pre-wrap" }}>
+					{(error || listError?.message || "")
+						.replaceAll("; ", ";\n")
+						.replaceAll(/line (\d+)/g, (_match, line: string) => `line ${line} (editor line ${Number(line) + 3})`)}
 				</Alert>
 			)}
 			{updateMsg && (

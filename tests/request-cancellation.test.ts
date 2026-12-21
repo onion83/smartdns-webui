@@ -35,14 +35,12 @@ test('successful requests leave no timeout behind', async () => {
   expect(vi.getTimerCount()).toBe(0);
 });
 
-for (const allowEmpty of [false, true]) {
-  test(`Geosite save sends explicit empty-set consent: ${allowEmpty}`, async () => {
-    const fetch = vi.fn(async () => ({ok: true, status: 200, json: async () => ({})}));
-    vi.stubGlobal('fetch', fetch);
-    await smartdnsServer.SaveGeositeFile('local/tag', '', allowEmpty);
-    expect(fetch.mock.calls).toHaveLength(1);
-    const [url, options] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toContain('tag=local%2Ftag');
-    expect(JSON.parse(options.body as string)).toEqual({content: '', allow_empty: allowEmpty});
-  });
-}
+test('Geosite save allows empty content', async () => {
+  const fetch = vi.fn(async () => ({ok: true, status: 200, json: async () => ({})}));
+  vi.stubGlobal('fetch', fetch);
+  await smartdnsServer.SaveGeositeFile('local/tag', '');
+  expect(fetch.mock.calls).toHaveLength(1);
+  const [url, options] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+  expect(url).toContain('tag=local%2Ftag');
+  expect(JSON.parse(options.body as string)).toEqual({content: ''});
+});

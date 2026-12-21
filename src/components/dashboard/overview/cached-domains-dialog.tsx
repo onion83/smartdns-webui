@@ -8,7 +8,7 @@ import {
     CircularProgress, TextField, Pagination, Select, MenuItem, Box, IconButton, Checkbox,
     useMediaQuery, useTheme
 } from '@mui/material';
-import { CleaningServicesOutlined, CloseOutlined, DeleteOutline, DeleteSweepOutlined } from '@mui/icons-material';
+import { CleaningServicesOutlined, CloseOutlined, DeleteOutline, DeleteSweepOutlined, RestartAlt, SearchOutlined } from '@mui/icons-material';
 import { HintTooltip } from '@/components/common/hint-tooltip';
 import { getDomainTypeName } from '@/components/dashboard/query-log/domain-type';
 import { useSnackbar } from 'notistack';
@@ -42,6 +42,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
     const [loading, setLoading] = React.useState(false);
     const [order, setOrder] = React.useState<'asc' | 'desc'>('desc');
     const [orderBy, setOrderBy] = React.useState<'id' | 'domain' | 'qtype' | 'cached_time'>('id');
+    const [searchInput, setSearchInput] = React.useState('');
     const [searchTerm, setSearchTerm] = React.useState('');
     const [deletingId, setDeletingId] = React.useState<number | null>(null);
     const [selectedIds, setSelectedIds] = React.useState<Set<number>>(() => new Set());
@@ -54,13 +55,32 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
         return [10, 20, 50, 100].includes(parsed) ? parsed : 20;
     });
 
+    const playClickAnimation = React.useCallback((event: React.MouseEvent<HTMLElement>): void => {
+        const element = event.currentTarget;
+        for (const animation of element.getAnimations()) {
+            if (animation.id === "click-pulse") {
+                animation.cancel();
+            }
+        }
+        element.animate(
+            [
+                { transform: "scale(1)" },
+                { transform: "scale(0.94)" },
+                { transform: "scale(1)" },
+            ],
+            { duration: 220, easing: "ease-in-out", id: "click-pulse" },
+        );
+    }, []);
+
     const handleClose = React.useCallback(() => {
+        setSearchInput('');
         setSearchTerm('');
         onClose();
     }, [onClose]);
 
     React.useEffect(() => {
         if (!open) {
+            setSearchInput('');
             setSearchTerm('');
         }
     }, [open]);
@@ -74,6 +94,17 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
         setOrder(isAsc ? 'desc' : 'asc');
         setOrderBy(property);
     };
+
+    const handleSearch = React.useCallback((): void => {
+        setSearchTerm(searchInput.trim());
+        setPage(1);
+    }, [searchInput]);
+
+    const handleResetSearch = React.useCallback((): void => {
+        setSearchInput('');
+        setSearchTerm('');
+        setPage(1);
+    }, []);
 
     const fetchDomains = React.useCallback(async () => {
         setLoading(true);
@@ -275,7 +306,10 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
             variant="outlined"
             sx={PRIMARY_OUTLINED_SX}
             startIcon={compact ? undefined : <CloseOutlined />}
-            onClick={handleClose}
+            onClick={(event) => {
+                playClickAnimation(event);
+                handleClose();
+            }}
             disabled={batchDeleting || flushing}
         >
             {t("Close")}
@@ -288,7 +322,10 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
             color="error"
             sx={ERROR_OUTLINED_SX}
             startIcon={compact ? undefined : batchDeleting ? <CircularProgress size={16} color="inherit" /> : <DeleteSweepOutlined />}
-            onClick={() => { void handleBatchDelete(); }}
+            onClick={(event) => {
+                playClickAnimation(event);
+                void handleBatchDelete();
+            }}
             disabled={batchDeleting || flushing || selectedIds.size === 0}
         >
             {compact ? t("Delete") : t("Batch delete")}
@@ -300,7 +337,10 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
             variant="outlined"
             sx={PRIMARY_OUTLINED_SX}
             startIcon={compact ? undefined : flushing ? <CircularProgress size={16} color="inherit" /> : <CleaningServicesOutlined />}
-            onClick={() => { void handleFlushCache(); }}
+            onClick={(event) => {
+                playClickAnimation(event);
+                void handleFlushCache();
+            }}
             disabled={batchDeleting || flushing}
         >
             {compact ? t("Clear") : t("Flush cache")}
@@ -311,14 +351,46 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
         <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth>
             <DialogTitle>{t("Cached Domains")}</DialogTitle>
             <DialogContent>
-                <TextField
-                    fullWidth
-                    size="small"
-                    placeholder={t("Search...")}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    sx={{ mb: 2 }}
-                />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, flexWrap: 'wrap' }}>
+                    <TextField
+                        size="small"
+                        placeholder={t("Search...")}
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                handleSearch();
+                            }
+                        }}
+                        sx={{
+                            flex: '1 1 320px',
+                            minWidth: 0,
+                            maxWidth: { xs: '100%', md: 'none' },
+                        }}
+                    />
+                    <Button
+                        variant="outlined"
+                        sx={{ ...PRIMARY_OUTLINED_SX, flexShrink: 0 }}
+                        startIcon={compact ? undefined : <SearchOutlined />}
+                        onClick={(event) => {
+                            playClickAnimation(event);
+                            handleSearch();
+                        }}
+                    >
+                        {t("Search")}
+                    </Button>
+                    <Button
+                        variant="outlined"
+                        sx={{ ...PRIMARY_OUTLINED_SX, flexShrink: 0 }}
+                        startIcon={compact ? undefined : <RestartAlt />}
+                        onClick={(event) => {
+                            playClickAnimation(event);
+                            handleResetSearch();
+                        }}
+                    >
+                        {t("Reset")}
+                    </Button>
+                </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                     <Select
                         value={rowsPerPage}

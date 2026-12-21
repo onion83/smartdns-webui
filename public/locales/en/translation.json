@@ -66,6 +66,7 @@
   "Blocked Domains": "Blocked Domains",
   "TTL (s)": "TTL (s)",
   "Search...": "Search...",
+  "Search": "Search",
   "Close": "Close",
   "Cache Hit Rate": "Cache Hit Rate",
   "Cache Number": "Cache Number",
@@ -170,6 +171,7 @@
   "UPTIME": "Uptime",
   "Restart Server": "Restart Server",
   "Confirm Restart": "Confirm Restart",
+  "Redirecting to home in {{seconds}} seconds.": "Redirecting to home in {{seconds}} seconds.",
   "Restart server warning": "Restarting will terminate the current SmartDNS process. Please make sure an external supervisor is configured to restart the service automatically; otherwise the service will be unavailable and you will need to handle it yourself.",
   "Restart warning docker": "Docker: add `--restart always` to the start command (or set `restart: always` in Compose).",
   "Restart warning systemd": "Systemd: set `Restart=always` under `[Service]` in the unit file.",
@@ -306,6 +308,5 @@
   "Delete the old smartdns.db-wal and smartdns.db-shm files.": "Delete the old smartdns.db-wal and smartdns.db-shm files.",
   "Start the SmartDNS service, sign in again, and verify the database information on this page.": "Start the SmartDNS service, sign in again, and verify the database information on this page.",
   "Failed": "Failed",
-    "Live metrics disconnected. Reconnecting...": "Live metrics disconnected. Reconnecting...",
-    "Save an empty Geosite list? This removes its domain rules.": "Save an empty Geosite list? This removes its domain rules."
+    "Live metrics disconnected. Reconnecting...": "Live metrics disconnected. Reconnecting..."
 }

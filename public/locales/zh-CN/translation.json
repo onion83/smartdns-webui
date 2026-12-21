@@ -66,6 +66,7 @@
     "Blocked Domains": "被阻止的域名",
     "TTL (s)": "剩余时间 (秒)",
     "Search...": "搜索...",
+    "Search": "搜索",
     "Close": "关闭",
     "Cache Hit Rate": "缓存命中率",
     "Cache Number": "缓存数量",
@@ -178,6 +179,7 @@
     "UPTIME": "运行时间",
     "Restart Server": "重启服务器",
     "Confirm Restart": "确认重启",
+    "Redirecting to home in {{seconds}} seconds.": "{{seconds}} 秒后重定向到首页。",
     "Restart server warning": "重启会终止当前 SmartDNS 进程。请先确认已配置外部守护进程自动拉起，否则服务将不可用，需要自行处理。",
     "Restart warning docker": "Docker：启动参数添加 `--restart always`（或在 compose 中设置 `restart: always`）。",
     "Restart warning systemd": "Systemd：服务单元 `[Service]` 中设置 `Restart=always`。",
@@ -319,6 +321,5 @@
     "Delete the old smartdns.db-wal and smartdns.db-shm files.": "删除旧的 smartdns.db-wal 和 smartdns.db-shm 文件。",
     "Start the SmartDNS service, sign in again, and verify the database information on this page.": "启动 SmartDNS 服务，重新登录并确认本页面的数据库信息正常。",
     "Failed": "失败",
-    "Live metrics disconnected. Reconnecting...": "实时指标连接已断开，正在重连……",
-    "Save an empty Geosite list? This removes its domain rules.": "确认保存空的 Geosite 列表？这将移除它的域名规则。"
+    "Live metrics disconnected. Reconnecting...": "实时指标连接已断开，正在重连……"
 }

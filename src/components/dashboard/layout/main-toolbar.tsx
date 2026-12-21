@@ -56,6 +56,7 @@ export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Elemen
 	const { t } = useTranslation();
 	const [warningOpen, setWarningOpen] = React.useState(false);
 	const [dontRemind, setDontRemind] = React.useState(false);
+	const [restartCountdown, setRestartCountdown] = React.useState<number | null>(null);
 
 	const renderReminderLabel = React.useCallback(
 		(text: string): React.ReactNode => {
@@ -105,9 +106,24 @@ export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Elemen
 		}
 	}, [onRestarted]);
 
+	React.useEffect(() => {
+		if (restartCountdown === null) {
+			return;
+		}
+		if (restartCountdown <= 0) {
+			router.replace('/auth/sign-in');
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			setRestartCountdown((current) => (current === null ? null : current - 1));
+		}, 1000);
+		return () => window.clearTimeout(timer);
+	}, [restartCountdown, router]);
+
 	const handleCloseWarning = React.useCallback((): void => {
 		setWarningOpen(false);
 		setDontRemind(false);
+		setRestartCountdown(null);
 	}, []);
 
 	const handleRestartClick = React.useCallback((): void => {
@@ -123,8 +139,8 @@ export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Elemen
 		if (dontRemind) {
 			window.localStorage.setItem(RESTART_WARNING_KEY, 'true');
 		}
-		setWarningOpen(false);
 		void handleRestart();
+		setRestartCountdown(3);
 	}, [dontRemind, handleRestart]);
 
 	return (
@@ -175,8 +191,24 @@ export function MainToolBar({ onRestarted }: MainToolBarProps): React.JSX.Elemen
 					</Stack>
 				</DialogContent>
 				<DialogActions>
+					{restartCountdown === null ? null : (
+						<Alert
+							role="alert"
+							severity="warning"
+							sx={{
+								flex: 1,
+								minWidth: 0,
+								'& .MuiAlert-message': {
+									width: '100%',
+									textAlign: 'center',
+								},
+							}}
+						>
+							{t('Redirecting to home in {{seconds}} seconds.', { seconds: restartCountdown })}
+						</Alert>
+					)}
 					<Button onClick={handleCloseWarning}>{t('Cancel')}</Button>
-					<Button onClick={handleConfirmRestart} variant="contained" color="error">
+					<Button onClick={handleConfirmRestart} variant="contained" color="error" disabled={restartCountdown !== null}>
 						{t('Confirm Restart')}
 					</Button>
 				</DialogActions>
