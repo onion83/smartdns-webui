@@ -193,10 +193,12 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 
 	const handleSave = React.useCallback(async () => {
 		if (!currentFile) return;
+		const rawContent = stripFileHeader(content);
+		const empty = rawContent.split("\n").every((line) => !line.trim() || line.trim().startsWith("#"));
+		if (empty && !window.confirm(t("Save an empty Geosite list? This removes its domain rules."))) return;
 		setSaving(true);
 		setError("");
-		const rawContent = stripFileHeader(content);
-		const { error } = await smartdnsServer.SaveGeositeFile(currentFile.name, rawContent);
+		const { error } = await smartdnsServer.SaveGeositeFile(currentFile.name, rawContent, empty);
 		setSaving(false);
 		if (error) {
 			setError(error?.toString() ?? t("Failed to save file"));
