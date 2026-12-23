@@ -56,13 +56,13 @@ test('clearing all content keeps the editor mounted and saves an empty string', 
 });
 
 test('a rejected candidate stays dirty and shows no save success message', async () => {
-  api.SaveConfigFile.mockResolvedValue({error: 'Configuration validation failed'});
+  api.SaveConfigFile.mockResolvedValue({error: 'geosite-db selector missing: unknown category: missing'});
   const editor = await openEditor();
-  fireEvent.change(editor, {target: {value: 'bad-option yes'}});
+  fireEvent.change(editor, {target: {value: 'domain-rules /geosite-db:google,missing/ -a #'}});
   fireEvent.click(screen.getByRole('button', {name: 'Save'}));
-  await screen.findByText('Configuration validation failed');
+  await screen.findByText('geosite-db selector missing: unknown category: missing');
   expect(screen.queryByText('Configuration saved successfully.')).toBeNull();
-  expect(editor.value).toBe('bad-option yes');
+  expect(editor.value).toBe('domain-rules /geosite-db:google,missing/ -a #');
   expect((screen.getByRole('button', {name: 'Save'}) as HTMLButtonElement).disabled).toBe(false);
 });
 
