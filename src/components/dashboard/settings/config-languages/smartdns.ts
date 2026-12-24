@@ -46,7 +46,7 @@ const directives = new Set([
 	"smartdns-ui.www-root", "smartdns-ui.ip", "smartdns-ui.token-expire",
 	"smartdns-ui.max-query-log-age", "smartdns-ui.enable-terminal",
 	"smartdns-ui.enable-cors", "smartdns-ui.user", "smartdns-ui.password",
-	"geosite-updater", "geosite-dat", "geosite-set",
+	"geosite-updater", "geosite-db", "geosite-dat", "geosite-set",
 ]);
 
 const booleanValues = new Set(["yes", "no", "none", "on", "off"]);

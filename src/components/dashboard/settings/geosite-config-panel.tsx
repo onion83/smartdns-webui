@@ -18,11 +18,12 @@ import {
 	MenuItem,
 	Select,
 	type SelectChangeEvent,
+	Tooltip,
 	Typography,
 } from "@mui/material";
 import { HintTooltip } from "@/components/common/hint-tooltip";
 import { ConfigEditor } from "@/components/common/config-editor";
-import { smartdnsServer, type GeositeFileInfo } from "@/lib/backend/server";
+import { smartdnsServer } from "@/lib/backend/server";
 import { SaveOutlined, RefreshOutlined, CloudDownloadOutlined } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -38,20 +39,38 @@ const queryClient = new QueryClient({
 });
 
 const GEOSITE_LIST_KEY = ["geosite", "list"];
+const GEOSITE_DB_TAG = "geosite.dat*";
 const geositeFileKey = (tag: string) => ["geosite", "file", tag];
+
+/** Format an ISO 8601 UTC timestamp as local YYYY-MM-DD HH:MM:SS */
+function formatLocalTime(iso: string): string {
+	if (!iso) return "-";
+	if (iso.endsWith("Z")) {
+		const d = new Date(iso);
+		if (!Number.isNaN(d.getTime())) {
+			const pad = (n: number) => String(n).padStart(2, "0");
+			return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+		}
+	}
+	return iso;
+}
+
+function formatBytes(bytes: number): string {
+	if (!bytes) return "0 B";
+	const units = ["B", "KiB", "MiB", "GiB"];
+	let value = bytes;
+	let unit = 0;
+	while (value >= 1024 && unit < units.length - 1) {
+		value /= 1024;
+		unit++;
+	}
+	return `${value.toFixed(unit === 0 ? 0 : 2)} ${units[unit]}`;
+}
 
 /** Build 3-line header comment for the editor display */
 function buildFileHeader(fileInfo?: { path: string; size: number; modified: string; lineCount?: number }): string {
 	if (!fileInfo) return "";
-	let localTime = fileInfo.modified;
-	if (fileInfo.modified.endsWith("Z")) {
-		const d = new Date(fileInfo.modified);
-		if (!Number.isNaN(d.getTime())) {
-			const pad = (n: number) => String(n).padStart(2, "0");
-			localTime = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-		}
-	}
-	return `# ${fileInfo.path}\n# ${fileInfo.lineCount ?? 0} lines | ${fileInfo.size} bytes\n# ${localTime}\n`;
+	return `# ${fileInfo.path}\n# ${fileInfo.lineCount ?? 0} lines | ${fileInfo.size} bytes\n# ${formatLocalTime(fileInfo.modified)}\n`;
 }
 
 /** Strip the 3-line header (lines starting with # containing metadata) from editor content */
@@ -86,7 +105,21 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 		queryFn: () => smartdnsServer.GetGeositeList(),
 	});
 
-	const files = useMemo(() => (listData?.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name)), [listData?.data]);
+	const geositeDb = listData?.geosite_db;
+	const files = useMemo(() => {
+		const list = (listData?.data ?? []).toSorted((a, b) => a.name.localeCompare(b.name));
+		if (!geositeDb?.configured) return list;
+		return [
+			...list,
+			{
+				name: GEOSITE_DB_TAG,
+				path: geositeDb.url || geositeDb.path || "",
+				source: "remote" as const,
+				url: geositeDb.url,
+				cache_path: geositeDb.path,
+			},
+		];
+	}, [listData?.data, geositeDb]);
 
 	const [selectedFile, setSelectedFile] = React.useState("");
 	const [content, setContent] = React.useState("");
@@ -122,6 +155,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 
 	// Query for file content
 	const currentFile = files.find((f) => f.name === selectedFile);
+	const isGeositeDb = selectedFile === GEOSITE_DB_TAG;
 
 	const {
 		data: fileData,
@@ -129,7 +163,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 	} = useQuery({
 		queryKey: geositeFileKey(selectedFile),
 		queryFn: () => smartdnsServer.GetGeositeFile(selectedFile),
-		enabled: !!selectedFile && currentFile?.source !== "remote" || (!!selectedFile && !!(currentFile as GeositeFileInfo | undefined)?.cache_path),
+		enabled: !!selectedFile && !isGeositeDb && (currentFile?.source !== "remote" || !!currentFile?.cache_path),
 	});
 
 	// Sync content from query result
@@ -150,14 +184,14 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 
 	// For remote files without cache, show placeholder
 	React.useEffect(() => {
-		if (!selectedFile || !currentFile) return;
+		if (!selectedFile || !currentFile || isGeositeDb) return;
 		if (currentFile.source === "remote" && !currentFile.cache_path) {
 			setContent(`# ${currentFile.name}\n# ${t("Remote file - no cached data, click Update to download")}\n# URL: ${currentFile.path}\n`);
 		}
-	}, [selectedFile, currentFile, t]);
+	}, [selectedFile, currentFile, isGeositeDb, t]);
 
-	const isRemote = currentFile?.source === "remote";
-	const isModified = content !== rawServerContent && rawServerContent !== "";
+	const isRemote = isGeositeDb || currentFile?.source === "remote";
+	const isModified = !isGeositeDb && content !== rawServerContent && rawServerContent !== "";
 
 	const handleFileChange = React.useCallback(
 		(event: SelectChangeEvent) => {
@@ -175,7 +209,17 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 		setError("");
 		setUpdateMsg("");
 
-		if (isRemote) {
+		let updated = true;
+		if (isGeositeDb) {
+			const { error: dlErr, data: dlData } = await smartdnsServer.DownloadGeositeFile(GEOSITE_DB_TAG);
+			if (dlErr) {
+				setDownloading(false);
+				setError(dlErr?.toString() ?? t("Failed to download geosite files"));
+				return;
+			}
+			updated = dlData?.updated ?? true;
+			await queryClient.invalidateQueries({ queryKey: GEOSITE_LIST_KEY });
+		} else if (isRemote) {
 			const { error: dlErr } = await smartdnsServer.DownloadGeositeFile(currentFile.name);
 			if (dlErr) {
 				setDownloading(false);
@@ -185,14 +229,16 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 		}
 
 		// Invalidate query to refetch file content
-		await queryClient.invalidateQueries({ queryKey: geositeFileKey(currentFile.name) });
+		if (!isGeositeDb) {
+			await queryClient.invalidateQueries({ queryKey: geositeFileKey(currentFile.name) });
+		}
 		setDownloading(false);
-		setUpdateMsg(t("Update completed successfully."));
+		setUpdateMsg(updated ? t("Update completed successfully.") : t("No changes detected."));
 		setTimeout(() => setUpdateMsg(""), 5000);
-	}, [currentFile, isRemote, queryClient, t]);
+	}, [currentFile, isGeositeDb, isRemote, queryClient, t]);
 
 	const handleSave = React.useCallback(async () => {
-		if (!currentFile) return;
+		if (!currentFile || isGeositeDb) return;
 		const rawContent = stripFileHeader(content);
 		setSaving(true);
 		setError("");
@@ -206,7 +252,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 		queryClient.invalidateQueries({ queryKey: geositeFileKey(currentFile.name) });
 		setSaved(true);
 		setTimeout(() => setSaved(false), 3000);
-	}, [currentFile, content, queryClient, t]);
+	}, [currentFile, isGeositeDb, content, queryClient, t]);
 
 	const handleReset = React.useCallback(() => {
 		setContent(rawServerContent);
@@ -286,7 +332,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 									{t("Update")}
 								</Button>
 							)}
-							{!fileLoading && content && (
+							{!fileLoading && !isGeositeDb && content && (
 								<Typography variant="body2" color="text.secondary" sx={{ ml: { xs: 0, sm: "auto" } }}>
 									{content.split("\n").length - 3} {t("lines")}
 								</Typography>
@@ -294,8 +340,80 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 						</Stack>
 					)}
 				</Stack>
+				{isGeositeDb && geositeDb && (
+					<Stack spacing={1} sx={{ mb: 2, flexShrink: 0 }}>
+						<Stack direction="row" flexWrap="wrap" useFlexGap gap={3}>
+							<Stack direction="row" spacing={1} alignItems="center">
+								<Typography variant="body2" color="text.secondary">
+									{t("Last updated")}:
+								</Typography>
+								<Typography variant="body2" sx={{ fontWeight: 600 }}>
+									{formatLocalTime(geositeDb.modified)}
+								</Typography>
+							</Stack>
+							<Stack direction="row" spacing={1} alignItems="center">
+								<Typography variant="body2" color="text.secondary">
+									{t("Original entries")}:
+								</Typography>
+								<Typography variant="body2" sx={{ fontWeight: 600 }}>
+									{geositeDb.total_rules.toLocaleString()}
+								</Typography>
+							</Stack>
+							<Stack direction="row" spacing={1} alignItems="center">
+								<Typography variant="body2" color="text.secondary">
+									{t("Original groups")}:
+								</Typography>
+								<Typography variant="body2" sx={{ fontWeight: 600 }}>
+									{geositeDb.total_groups.toLocaleString()}
+								</Typography>
+							</Stack>
+							<Stack direction="row" spacing={1} alignItems="center">
+								<Typography variant="body2" color="text.secondary">
+									{t("File size")}:
+								</Typography>
+								<Typography variant="body2" sx={{ fontWeight: 600 }} title={`${geositeDb.size} B`}>
+									{formatBytes(geositeDb.size)}
+								</Typography>
+							</Stack>
+						</Stack>
+						<Stack direction="row" flexWrap="wrap" useFlexGap gap={3}>
+							<Stack direction="row" spacing={1} alignItems="center">
+								<Typography variant="body2" color="text.secondary">
+									{t("Loaded entries")}:
+								</Typography>
+								<Typography variant="body2" sx={{ fontWeight: 600 }}>
+									{geositeDb.rule_count.toLocaleString()}
+								</Typography>
+							</Stack>
+							<Stack direction="row" spacing={1} alignItems="center">
+								<Typography variant="body2" color="text.secondary">
+									{t("Loaded groups")}:
+								</Typography>
+								<Typography variant="body2" sx={{ fontWeight: 600 }}>
+									{geositeDb.group_count.toLocaleString()}
+								</Typography>
+							</Stack>
+							<Tooltip title={t("Process RSS (includes DNS cache and other modules)")}>
+								<Stack direction="row" spacing={1} alignItems="center">
+									<Typography variant="body2" color="text.secondary">
+										{t("Memory usage")}:
+									</Typography>
+									<Typography variant="body2" sx={{ fontWeight: 600 }} title={`${geositeDb.memory_rss} B`}>
+										{formatBytes(geositeDb.memory_rss)}
+									</Typography>
+								</Stack>
+							</Tooltip>
+						</Stack>
+					</Stack>
+				)}
 				<Divider sx={{ mb: 2, flexShrink: 0 }} />
-				{fileLoading ? (
+				{isGeositeDb ? (
+					<Stack sx={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+						<Typography variant="body2" color="text.secondary" textAlign="center" sx={{ maxWidth: 520 }}>
+							{t("Binary database is managed by geosite-db; click Update to check for changes and reload.")}
+						</Typography>
+					</Stack>
+				) : fileLoading ? (
 					<Stack sx={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
 						<CircularProgress size={32} />
 					</Stack>
@@ -322,20 +440,24 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 					{t("Configuration saved successfully.")}
 				</Alert>
 			)}
-			<Divider />
-			<CardActions sx={{ justifyContent: "flex-end", px: 2 }}>
-				<Button startIcon={<RefreshOutlined />} onClick={handleReset} disabled={fileLoading || !isModified}>
-					{t("Reset")}
-				</Button>
-				<Button
-					startIcon={<SaveOutlined />}
-					variant="contained"
-					onClick={handleSave}
-					disabled={fileLoading || saving || !isModified}
-				>
-					{t("Save")}
-				</Button>
-			</CardActions>
+			{!isGeositeDb && (
+				<>
+					<Divider />
+					<CardActions sx={{ justifyContent: "flex-end", px: 2 }}>
+						<Button startIcon={<RefreshOutlined />} onClick={handleReset} disabled={fileLoading || !isModified}>
+							{t("Reset")}
+						</Button>
+						<Button
+							startIcon={<SaveOutlined />}
+							variant="contained"
+							onClick={handleSave}
+							disabled={fileLoading || saving || !isModified}
+						>
+							{t("Save")}
+						</Button>
+					</CardActions>
+				</>
+			)}
 		</Card>
 	);
 }

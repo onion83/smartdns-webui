@@ -356,12 +356,29 @@ export interface GeositeFileContent {
     };
 }
 
+export interface GeositeDbInfo {
+    configured: boolean;
+    path: string;
+    url?: string;
+    is_url: number;
+    modified: string;
+    size: number;
+    group_count: number;
+    rule_count: number;
+    total_groups: number;
+    total_rules: number;
+    memory_rss: number;
+    diff_algo: string;
+}
+
 export interface GeositeListResponse {
     geosite_files: GeositeFileInfo[];
+    geosite_db?: GeositeDbInfo | null;
 }
 
 export interface GeositeDownloadResponse {
     message: string;
+    updated?: boolean;
     file?: GeositeFileInfo;
 }
 
@@ -928,7 +945,7 @@ class SmartDNSAPI {
         return this.server.fetch<DomainResolveChain>(`/api/config/check-domain-rule?domain=${encodeURIComponent(domain)}${clearCacheParam}${queryAllParam}${qtypeParam}&trace=1`, 'GET', {}, {});
     }
 
-    async GetGeositeList(): Promise<{ error?: ServerError, data?: GeositeFileInfo[] | null }> {
+    async GetGeositeList(): Promise<{ error?: ServerError, data?: GeositeFileInfo[] | null, geosite_db?: GeositeDbInfo | null }> {
         const ret = await this.server.fetch<GeositeListResponse>('/api/config/geosite/list', 'GET', {}, {});
         if (ret.error) {
             return { error: ret.error };
@@ -938,7 +955,7 @@ class SmartDNSAPI {
             return { error: 'No data' };
         }
 
-        return { data: ret.data.geosite_files };
+        return { data: ret.data.geosite_files, geosite_db: ret.data.geosite_db };
     }
 
     async GetGeositeFile(tag: string): Promise<{ error?: ServerError, data?: GeositeFileContent | null }> {
