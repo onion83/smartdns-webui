@@ -128,12 +128,15 @@ docker buildx build -f Dockerfile.builder-base --platform linux/amd64 -t smartdn
 **Container startup test** (kill old container first):
 ```bash
 docker stop $(docker ps -q --filter ancestor=smartdns-dynamic-x86_64) 2>/dev/null
-docker run --platform linux/amd64 --rm -d \
-  -v /Users/onion/C/smartdns/smartdns-geosite-ui.conf:/etc/smartdns/smartdns.conf \
-  -v /Users/onion/C/smartdns/data:/smartdns/data \
-  -v /tmp/smartdns-lib:/var/lib/smartdns \
+docker rm -f smartdns-x86-test 2>/dev/null
+docker run --platform linux/amd64 -d --name smartdns-x86-test --restart always \
+  -v /Users/onion/C/smartdns/examples/conf:/smartdns/conf \
+  -v /Users/onion/C/smartdns/data:/smartdns/geosite \
+  -v /Users/onion/C/smartdns/www-out:/smartdns/www \
+  -v smartdns-db:/smartdns/db \
+  -v smartdns-cache:/smartdns/cache \
   -p 53:53/udp -p 53:53 -p 6080:6080 \
-  smartdns-dynamic-x86_64 smartdns -f -x
+  smartdns-dynamic-x86_64 smartdns -f -x -c /smartdns/conf/smartdns.conf
 ```
 
 #### Docker 构建踩坑记录
