@@ -8,7 +8,7 @@ import {
     CircularProgress, TextField, Pagination, Select, MenuItem, Box, IconButton, Checkbox,
     useMediaQuery, useTheme
 } from '@mui/material';
-import { CleaningServicesOutlined, CloseOutlined, DeleteOutline, DeleteSweepOutlined, RestartAlt, SearchOutlined } from '@mui/icons-material';
+import { CleaningServicesOutlined, CloseOutlined, DeleteOutlined, DeleteSweepOutlined, RestartAlt, SearchOutlined } from '@mui/icons-material';
 import { HintTooltip } from '@/components/common/hint-tooltip';
 import { getDomainTypeName } from '@/components/dashboard/query-log/domain-type';
 import { useSnackbar } from 'notistack';
@@ -425,7 +425,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
                                                     checked={allPageSelected}
                                                     indeterminate={somePageSelected}
                                                     onChange={handleSelectAll}
-                                                    inputProps={{ 'aria-label': t("Select all") }}
+                                                    slotProps={{ input: { 'aria-label': t("Select all") } }}
                                                 />
                                             </TableCell>
                                             <TableCell sx={{ width: '60%', whiteSpace: 'normal' }}>{t("Domain")}</TableCell>
@@ -439,7 +439,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
                                                     checked={allPageSelected}
                                                     indeterminate={somePageSelected}
                                                     onChange={handleSelectAll}
-                                                    inputProps={{ 'aria-label': t("Select all") }}
+                                                    slotProps={{ input: { 'aria-label': t("Select all") } }}
                                                 />
                                             </TableCell>
                                             <TableCell sx={{ width: '8%', whiteSpace: 'nowrap' }}>
@@ -499,7 +499,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
                                                         sx={{ p: 0.5 }}
                                                         checked={selectedIds.has(item.id)}
                                                         onChange={(event) => handleSelectOne(item.id, event.target.checked)}
-                                                        inputProps={{ 'aria-label': `${t("Select")} ${item.domain}` }}
+                                                        slotProps={{ input: { 'aria-label': `${t("Select")} ${item.domain}` } }}
                                                     />
                                                 </TableCell>
                                                 <HintTooltip title={item.domain} arrow>
@@ -524,7 +524,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
                                                         size="small"
                                                         checked={selectedIds.has(item.id)}
                                                         onChange={(event) => handleSelectOne(item.id, event.target.checked)}
-                                                        inputProps={{ 'aria-label': `${t("Select")} ${item.domain}` }}
+                                                        slotProps={{ input: { 'aria-label': `${t("Select")} ${item.domain}` } }}
                                                     />
                                                 </TableCell>
                                                 <TableCell sx={{ width: '8%', whiteSpace: 'nowrap' }}>
@@ -556,7 +556,7 @@ export const CachedDomainsDialog = React.memo(function CachedDomainsDialog({ ope
                                                             disabled={deletingId === item.id || batchDeleting || flushing}
                                                             onClick={() => handleDelete(item)}
                                                         >
-                                                            <DeleteOutline fontSize="small" />
+                                                            <DeleteOutlined fontSize="small" />
                                                         </IconButton>
                                                     </HintTooltip>
                                                 </TableCell>

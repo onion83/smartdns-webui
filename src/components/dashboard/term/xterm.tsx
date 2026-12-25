@@ -518,7 +518,7 @@ export function TerminalTable(): React.JSX.Element {
         {actions.map((action) => (
           <SpeedDialAction
             key={action.name}
-            tooltipTitle={action.name}
+            title={action.name}
             icon={action.icon}
             onClick={handleSpeedDialActionClick(action.id)}
           />

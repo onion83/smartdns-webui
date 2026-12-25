@@ -426,7 +426,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 					<Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
 						<CardHeader
 							title={
-								<Stack direction="row" spacing={0.5} alignItems="center">
+								<Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
 									<span>{t("Backup Database")}</span>
 									<HelpPopover text={t("Backup database help")} label={t("Help")} />
 								</Stack>
@@ -528,7 +528,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 					<Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
 						<CardHeader
 							title={
-								<Stack direction="row" spacing={0.5} alignItems="center">
+								<Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
 									<span>{t("Cleanup Old Records")}</span>
 									<HelpPopover text={t("Cleanup old records retention note")} label={t("Help")} />
 								</Stack>
@@ -621,7 +621,7 @@ function DatabaseMaintenancePanelInner(): React.JSX.Element {
 					<Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
 						<CardHeader
 							title={
-								<Stack direction="row" spacing={0.5} alignItems="center">
+								<Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
 									<span>{t("Check and Compact Database")}</span>
 									<HelpPopover
 										text={t("Compacting after deleting old records can reduce the database file size")}

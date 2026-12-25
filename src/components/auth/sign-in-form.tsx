@@ -119,7 +119,7 @@ export function SignInForm(): React.JSX.Element {
 
   return (
     <Stack spacing={4}>
-      <Stack direction="row" spacing={1} alignItems="center">
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <Logo color="light" height={80} width={80} />
         <Stack spacing={1}>
           <Typography variant="h4">{t('Sign in')}</Typography>
@@ -173,7 +173,7 @@ export function SignInForm(): React.JSX.Element {
               </FormControl>
             )}
           />
-          <Stack direction="row" alignItems="center">
+          <Stack direction="row" sx={{ alignItems: "center" }}>
             <Button disabled={isPending} type="submit" variant="contained" sx={{ flex: '0 0 61.8%' }}>
               {t('Sign in')}
             </Button>

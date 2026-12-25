@@ -46,7 +46,7 @@ export default function SettingsTab(): React.JSX.Element {
 										<Tab
 											key={tab.label}
 											label={
-												<Stack direction="row" alignItems="center" spacing={0.5}>
+												<Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
 													{tab.icon}
 													{t(tab.label)}
 												</Stack>

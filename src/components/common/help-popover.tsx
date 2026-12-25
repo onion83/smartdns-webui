@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
+import HelpOutlineIcon from "@mui/icons-material/HelpOutlined";
 import IconButton from "@mui/material/IconButton";
 
 import { HintTooltip } from "@/components/common/hint-tooltip";

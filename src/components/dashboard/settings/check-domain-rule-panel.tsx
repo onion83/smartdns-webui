@@ -143,9 +143,9 @@ function IpList({ ips }: { ips: string }): React.JSX.Element {
 	if (ipArray.length === 0) return <span>—</span>;
 
 	return (
-		<Stack spacing={0.25} direction="row" flexWrap="wrap" useFlexGap gap={0.5} alignItems="center">
+		<Stack spacing={0.25} direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 0.5, alignItems: "center" }}>
 			{ipArray.map((ip, i) => (
-				<Stack key={i} direction="row" alignItems="center">
+				<Stack key={i} direction="row" sx={{ alignItems: "center" }}>
 					<Chip label={ip} size="small" variant="outlined" sx={{ fontFamily: "monospace", fontSize: "0.7rem", height: 22 }} />
 					<CopyButton text={ip} />
 				</Stack>
@@ -177,7 +177,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 						borderColor: (theme) => alpha(theme.palette.primary.main, 0.15),
 					}}
 				>
-					<Stack spacing={1} direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={0.75}>
+					<Stack spacing={1} direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
 						<Typography variant="body1" sx={{ fontWeight: 700, fontFamily: "monospace" }}>
 							{chain.domain}
 						</Typography>
@@ -232,7 +232,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 				<Box>
 					<SectionLabel>{t("Cache Status")}</SectionLabel>
 					<Card variant="outlined" sx={{ mt: 0.75, p: 1.5 }}>
-						<Stack spacing={1} direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={1}>
+						<Stack spacing={1} direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
 							<Chip
 								label={isCacheHit ? t("Cache HIT") : t("Cache MISS")}
 								size="small"
@@ -265,11 +265,11 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 				<SectionLabel>{t("Server Group Details")}</SectionLabel>
 				<Card variant="outlined" sx={{ mt: 0.75, p: 1.5 }}>
 					{hasAddress ? (
-						<Stack spacing={0.5} direction="row" alignItems="center">
+						<Stack spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 							<Typography variant="body2" color="text.secondary">
 								{t("Static Address")}:
 							</Typography>
-							<Stack direction="row" alignItems="center">
+							<Stack direction="row" sx={{ alignItems: "center" }}>
 								<Typography variant="body1" sx={{ fontFamily: "monospace", fontWeight: 600 }}>
 									{chain.address}
 								</Typography>
@@ -278,7 +278,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 						</Stack>
 					) : (
 						<Stack spacing={1}>
-							<Stack spacing={0.5} direction="row" alignItems="center">
+							<Stack spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("Server Group")}:
 								</Typography>
@@ -287,7 +287,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 									({chain.server_num} {t("servers")})
 								</Typography>
 							</Stack>
-							<Stack spacing={0.5} direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={0.5}>
+							<Stack spacing={0.5} direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.5 }}>
 								{(chain.servers ?? []).map((server, i) => {
 									/* A trailing '*' is the fallback marker of the static
 									 * server list; show the role instead of the raw marker. */
@@ -409,7 +409,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 						<Stack spacing={1}>
 							<ResponseModeLabel mode={chain.response_mode} />
 							{(chain.ping_results ?? []).map((pr, i) => (
-								<Stack key={i} spacing={0.5} direction="row" alignItems="center">
+								<Stack key={i} spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 									<Typography variant="body2" sx={{ fontFamily: "monospace", minWidth: 140 }}>
 										{pr.ip}
 									</Typography>
@@ -454,7 +454,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 					}}
 				>
 					<Stack spacing={1}>
-						<Stack spacing={1} direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={1}>
+						<Stack spacing={1} direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
 							<RcodeChip rcode={chain.final_rcode} />
 							{chain.final_from && (
 								<Typography variant="body2" color="text.secondary" sx={{ fontFamily: "monospace" }}>
@@ -475,11 +475,11 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 							)}
 						</Stack>
 						{chain.final_ips && (
-							<Stack spacing={0.5} direction="row" alignItems="center">
+							<Stack spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("IP")}:
 								</Typography>
-								<Stack spacing={0.25} direction="row" flexWrap="wrap" useFlexGap gap={0.5} alignItems="center">
+								<Stack spacing={0.25} direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 0.5, alignItems: "center" }}>
 									<Typography variant="body1" sx={{ fontFamily: "monospace", fontWeight: 700 }}>
 										{chain.final_ips}
 									</Typography>
@@ -488,11 +488,11 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 							</Stack>
 						)}
 						{chain.final_data && (
-							<Stack spacing={0.5} direction="row" alignItems="center">
+							<Stack spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("Record Data")}:
 								</Typography>
-								<Stack spacing={0.25} direction="row" flexWrap="wrap" useFlexGap gap={0.5} alignItems="center">
+								<Stack spacing={0.25} direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 0.5, alignItems: "center" }}>
 									<Typography variant="body1" sx={{ fontFamily: "monospace", fontWeight: 700 }}>
 										{chain.final_data}
 									</Typography>
@@ -501,7 +501,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 							</Stack>
 						)}
 						{chain.final_cname && (
-							<Stack spacing={0.5} direction="row" alignItems="center">
+							<Stack spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("CNAME")}:
 								</Typography>
@@ -526,7 +526,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 					<SectionLabel>{t("SOA TTL")}</SectionLabel>
 					<Card variant="outlined" sx={{ mt: 0.75, p: 1.5 }}>
 						<Stack spacing={1}>
-							<Stack spacing={0.5} direction="row" alignItems="center">
+							<Stack spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary" sx={{ minWidth: 96 }}>
 									{t("SOA TTL")}:
 								</Typography>
@@ -538,7 +538,7 @@ function ChainResultCard({ chain }: { chain: DomainResolveChain }): React.JSX.El
 									sx={{ fontFamily: "monospace", fontSize: "0.7rem" }}
 								/>
 							</Stack>
-							<Stack spacing={0.5} direction="row" alignItems="center">
+							<Stack spacing={0.5} direction="row" sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary" sx={{ minWidth: 96 }}>
 									{t("SOA minimum")}:
 								</Typography>
@@ -638,8 +638,7 @@ function CheckDomainRuleInner(): React.JSX.Element {
 						<Stack
 							spacing={1}
 							direction={{ xs: "column", sm: "row" }}
-							alignItems={{ xs: "stretch", sm: "center" }}
-						>
+						 sx={{ alignItems: { xs: "stretch", sm: "center" } }}>
 							<TextField
 								select
 								size="small"
@@ -678,7 +677,7 @@ function CheckDomainRuleInner(): React.JSX.Element {
 								{t("Check")}
 							</Button>
 						</Stack>
-						<Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={{ xs: 0.5, sm: 1 }}>
+						<Stack direction="row" useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", gap: { xs: 0.5, sm: 1 } }}>
 							<FormControlLabel
 								control={
 									<Checkbox

@@ -92,5 +92,12 @@ export default [
     },
   },
   ...compat.extends("plugin:react-hooks/recommended"),
+  {
+    // eslint-plugin-react-hooks 7.1 adds this rule; existing effects intentionally
+    // sync derived state and async auth/session checks. Migrate them separately.
+    rules: {
+      "react-hooks/set-state-in-effect": "off",
+    },
+  },
   pluginNext.configs.recommended,
 ];

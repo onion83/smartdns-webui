@@ -34,7 +34,7 @@ export function MobileNav({ open, onClose, onActiveItem, OnClickItem }: MobileNa
 
   return (
     <Drawer
-      PaperProps={{
+      slotProps={{ paper: {
         sx: {
           '--SideNav-background': 'var(--mui-palette-toolbar-background)',
           '--SideNav-color': 'var(--mui-palette-toolbar-color)',
@@ -56,7 +56,7 @@ export function MobileNav({ open, onClose, onActiveItem, OnClickItem }: MobileNa
           zIndex: 'var(--MobileNav-zIndex)',
           '&::-webkit-scrollbar': { display: 'none' },
         },
-      }}
+      } }}
       onClose={onClose}
       open={open}
     >

@@ -367,7 +367,7 @@ export function TraceActions({ events }: { events: RuleTraceEvent[] }): React.JS
 	}
 	if (actions.length === 0) return null;
 	return (
-		<Stack direction="row" flexWrap="wrap" useFlexGap gap={0.5} alignItems="center">
+		<Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 0.5, alignItems: "center" }}>
 			{actions.map((a) => (
 				<Chip key={a} label={a} size="small" variant="outlined" color="primary" sx={{ fontFamily: "monospace", fontSize: "0.7rem" }} />
 			))}
@@ -380,7 +380,7 @@ export function TraceEventList({ events }: { events: RuleTraceEvent[] }): React.
 		<Card variant="outlined" sx={{ p: 1.5 }}>
 			<Stack spacing={0.75}>
 				{events.map((ev, i) => (
-					<Stack key={i} direction="row" spacing={1} alignItems="baseline" sx={{ fontFamily: "monospace", fontSize: "0.76rem" }}>
+					<Stack key={i} direction="row" spacing={1} sx={{ fontFamily: "monospace", fontSize: "0.76rem", alignItems: "baseline" }}>
 						<Typography component="span" sx={{ fontFamily: "inherit", fontSize: "inherit", color: "text.secondary", minWidth: 26, textAlign: "right" }}>
 							{i + 1}.
 						</Typography>

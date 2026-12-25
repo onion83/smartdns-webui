@@ -142,7 +142,7 @@ function MainConfigPanelInner(): React.JSX.Element {
 	return (
 		<Card sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 260px)" }}>
 			<CardContent sx={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-				<Stack spacing={1} direction="row" alignItems="center" sx={{ mb: 1, flexWrap: "wrap", gap: 1, flexShrink: 0 }}>
+				<Stack spacing={1} direction="row" sx={{ mb: 1, flexWrap: "wrap", gap: 1, flexShrink: 0, alignItems: "center" }}>
 					{isLoadingFiles ? (
 						<CircularProgress size={20} />
 					) : (

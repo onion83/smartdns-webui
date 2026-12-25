@@ -17,7 +17,7 @@ export default function Page(): React.JSX.Element {
   }, [t]);
 
   return (
-    <Stack spacing={1} height='100%'>
+    <Stack spacing={1} sx={{ height: "100%" }}>
       <TerminalTab />
     </Stack>
   );

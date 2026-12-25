@@ -272,7 +272,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 							<CircularProgress size={32} />
 						</Stack>
 					) : (
-					<Stack direction="row" flexWrap="wrap" useFlexGap gap={2} alignItems="center">
+					<Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 2, alignItems: "center" }}>
 						<FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 240 } }}>
 								<InputLabel>{t("Select file...")}</InputLabel>
 								<Select value={selectedFile} label={t("Select file...")} onChange={handleFileChange}>
@@ -287,11 +287,9 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 							<HintTooltip
 								title={t("Original address copied")}
 								open={copyTooltipOpen}
-								TransitionComponent={Fade}
-								TransitionProps={{ timeout: 600 }}
 								placement="top"
-							>
-								<Stack spacing={1} direction="row" alignItems="center" sx={{ minWidth: 0, flexWrap: "wrap" }} useFlexGap>
+							 slots={{ transition: Fade }} slotProps={{ transition: { timeout: 600 } }}>
+								<Stack spacing={1} direction="row" sx={{ minWidth: 0, flexWrap: "wrap", alignItems: "center" }} useFlexGap>
 									<Chip
 										label={currentFile.source === "local" ? t("Local") : t("Remote")}
 										size="small"
@@ -342,8 +340,8 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 				</Stack>
 				{isGeositeDb && geositeDb && (
 					<Stack spacing={1} sx={{ mb: 2, flexShrink: 0 }}>
-						<Stack direction="row" flexWrap="wrap" useFlexGap gap={3}>
-							<Stack direction="row" spacing={1} alignItems="center">
+						<Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 3 }}>
+							<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("Last updated")}:
 								</Typography>
@@ -351,7 +349,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 									{formatLocalTime(geositeDb.modified)}
 								</Typography>
 							</Stack>
-							<Stack direction="row" spacing={1} alignItems="center">
+							<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("Original entries")}:
 								</Typography>
@@ -359,7 +357,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 									{geositeDb.total_rules.toLocaleString()}
 								</Typography>
 							</Stack>
-							<Stack direction="row" spacing={1} alignItems="center">
+							<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("Original groups")}:
 								</Typography>
@@ -367,7 +365,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 									{geositeDb.total_groups.toLocaleString()}
 								</Typography>
 							</Stack>
-							<Stack direction="row" spacing={1} alignItems="center">
+							<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("File size")}:
 								</Typography>
@@ -376,8 +374,8 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 								</Typography>
 							</Stack>
 						</Stack>
-						<Stack direction="row" flexWrap="wrap" useFlexGap gap={3}>
-							<Stack direction="row" spacing={1} alignItems="center">
+						<Stack direction="row" useFlexGap sx={{ flexWrap: "wrap", gap: 3 }}>
+							<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("Loaded entries")}:
 								</Typography>
@@ -385,7 +383,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 									{geositeDb.rule_count.toLocaleString()}
 								</Typography>
 							</Stack>
-							<Stack direction="row" spacing={1} alignItems="center">
+							<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 								<Typography variant="body2" color="text.secondary">
 									{t("Loaded groups")}:
 								</Typography>
@@ -394,7 +392,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 								</Typography>
 							</Stack>
 							<Tooltip title={t("Process RSS (includes DNS cache and other modules)")}>
-								<Stack direction="row" spacing={1} alignItems="center">
+								<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
 									<Typography variant="body2" color="text.secondary">
 										{t("Memory usage")}:
 									</Typography>
@@ -409,7 +407,7 @@ function GeositeConfigPanelInner(): React.JSX.Element {
 				<Divider sx={{ mb: 2, flexShrink: 0 }} />
 				{isGeositeDb ? (
 					<Stack sx={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-						<Typography variant="body2" color="text.secondary" textAlign="center" sx={{ maxWidth: 520 }}>
+						<Typography variant="body2" color="text.secondary" sx={{ maxWidth: 520, textAlign: "center" }}>
 							{t("Binary database is managed by geosite-db; click Update to check for changes and reload.")}
 						</Typography>
 					</Stack>
