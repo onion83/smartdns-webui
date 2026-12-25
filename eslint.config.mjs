@@ -79,6 +79,8 @@ export default [
       "unicorn/prefer-blob-reading-methods": "off",
       "unicorn/new-for-builtins": "off",
       "unicorn/prefer-global-this": "off",
+      "unicorn/consistent-compound-words": "off",
+      "unicorn/prefer-string-raw": "off",
     },
   },
   {
