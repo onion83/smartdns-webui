@@ -36,7 +36,7 @@ export default [
     languageOptions: {
       parserOptions: {
         projectService: {
-          EXPERIMENTAL_backend: "tsgo",
+          EXPERIMENTAL_backend: "tsrs",
         },
       },
     },
