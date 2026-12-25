@@ -814,10 +814,6 @@ class SmartDNSAPI {
         return await this.server.fetch<null>('/api/service/restart', 'PUT', {}, {});
     }
 
-    async CacheFlush(): Promise<{ error?: ServerError }> {
-        return await this.server.fetch<null>('/api/cache/flush', 'PUT', {}, {});
-    }
-
     async CacheCount(): Promise<{ error?: ServerError, data?: CacheNumber | null }> {
         const ret = await this.server.fetch<CacheNumber>('/api/cache/count', 'GET', {}, {});
         return ret;
@@ -971,12 +967,6 @@ class SmartDNSAPI {
     /** Download a single remote geosite file by tag (only works for remote sources) */
     async DownloadGeositeFile(tag: string): Promise<{ error?: ServerError, data?: GeositeDownloadResponse | null }> {
         const ret = await this.server.fetch<GeositeDownloadResponse>(`/api/config/geosite/download?tag=${encodeURIComponent(tag)}`, 'POST', {}, {});
-        return ret;
-    }
-
-    /** Download all remote geosite files (legacy, kept for compatibility) */
-    async DownloadGeositeFiles(): Promise<{ error?: ServerError, data?: GeositeDownloadResponse | null }> {
-        const ret = await this.server.fetch<GeositeDownloadResponse>('/api/config/geosite/download', 'POST', {}, {});
         return ret;
     }
 
