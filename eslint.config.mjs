@@ -2,8 +2,7 @@ import { FlatCompat } from "@eslint/eslintrc";
 import js from "@eslint/js";
 import pluginNext from "@next/eslint-plugin-next";
 import configPrettier from "eslint-config-prettier";
-import pluginImport from "eslint-plugin-import";
-import pluginReact from "eslint-plugin-react";
+import { importX } from "eslint-plugin-import-x";
 import pluginUnicorn from "eslint-plugin-unicorn";
 import globals from "globals";
 import ts from "typescript-eslint";
@@ -48,22 +47,17 @@ export default [
     },
   },
   configPrettier,
-  pluginImport.flatConfigs.recommended,
-  ...compat.extends("plugin:import/typescript"),
+  importX.flatConfigs.recommended,
+  importX.flatConfigs.typescript,
   {
     settings: {
-      "import/resolver": {
+      "import-x/resolver": {
         typescript: true,
         node: true,
-        alias: {
-          map: [["@", "./src"]],
-          extensions: [".js", ".jsx"],
-        },
       },
     },
   },
-  pluginReact.configs.flat.recommended,
-  pluginUnicorn.configs["flat/recommended"],
+  pluginUnicorn.configs.recommended,
   {
     rules: {
       "unicorn/prevent-abbreviations": "off",
@@ -81,16 +75,40 @@ export default [
       "unicorn/prefer-global-this": "off",
       "unicorn/consistent-compound-words": "off",
       "unicorn/prefer-string-raw": "off",
-    },
-  },
-  {
-    settings: {
-      react: {
-        version: "detect",
-      },
-    },
-    rules: {
-      "react/prop-types": "off",
+      "unicorn/consistent-boolean-name": "off",
+      "unicorn/consistent-class-member-order": "off",
+      "unicorn/consistent-conditional-object-spread": "off",
+      "unicorn/explicit-length-check": "off",
+      "unicorn/name-replacements": "off",
+      "unicorn/no-asterisk-prefix-in-documentation-comments": "off",
+      "unicorn/no-break-in-nested-loop": "off",
+      "unicorn/no-chained-comparison": "off",
+      "unicorn/no-computed-property-existence-check": "off",
+      "unicorn/no-declarations-before-early-exit": "off",
+      "unicorn/no-leading-empty-lines": "off",
+      "unicorn/no-magic-escape-sequences": "off",
+      "unicorn/no-negated-array-predicate": "off",
+      "unicorn/no-unreadable-for-of-expression": "off",
+      "unicorn/prefer-array-iterable-methods": "off",
+      "unicorn/prefer-await": "off",
+      "unicorn/prefer-combined-guards": "off",
+      "unicorn/prefer-continue": "off",
+      "unicorn/prefer-default-parameters": "off",
+      "unicorn/prefer-direct-iteration": "off",
+      "unicorn/prefer-early-return": "off",
+      "unicorn/prefer-else-if": "off",
+      "unicorn/prefer-includes-over-repeated-comparisons": "off",
+      "unicorn/prefer-iterator-to-array": "off",
+      "unicorn/prefer-logical-operator-over-ternary": "off",
+      "unicorn/prefer-minimal-ternary": "off",
+      "unicorn/prefer-number-coercion": "off",
+      "unicorn/prefer-observer-apis": "off",
+      "unicorn/prefer-regexp-exec": "off",
+      "unicorn/prefer-simple-condition-first": "off",
+      "unicorn/prefer-smaller-scope": "off",
+      "unicorn/prefer-string-coercion": "off",
+      "unicorn/prefer-unicode-code-point-escapes": "off",
+      "unicorn/single-line-block-comment-style": "off",
     },
   },
   ...compat.extends("plugin:react-hooks/recommended"),

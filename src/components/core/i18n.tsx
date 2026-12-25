@@ -17,7 +17,7 @@ const resources = {
   }
 };
 
-// eslint-disable-next-line import/no-named-as-default-member
+// eslint-disable-next-line import-x/no-named-as-default-member
 void i18n
   .use(detector)
   .use(initReactI18next)
