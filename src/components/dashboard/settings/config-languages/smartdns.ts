@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/prefer-regexp-test */
 import { StreamLanguage, LanguageSupport } from "@codemirror/language";
 import type { StringStream } from "@codemirror/language";
 

@@ -33,6 +33,15 @@ export default [
   js.configs.recommended,
   ...ts.configs.recommended,
   {
+    languageOptions: {
+      parserOptions: {
+        projectService: {
+          EXPERIMENTAL_backend: "tsgo",
+        },
+      },
+    },
+  },
+  {
     rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -60,6 +69,8 @@ export default [
   pluginUnicorn.configs.recommended,
   {
     rules: {
+      "unicorn/no-useless-coercion": "off",
+      "unicorn/no-non-function-verb-prefix": "off",
       "unicorn/prevent-abbreviations": "off",
       "unicorn/no-null": "off",
       "unicorn/no-nested-ternary": "off",
