@@ -37,7 +37,7 @@ server 192.168.11.116 -g free -e
 # server-https https://dns.google/dns-query
 
 # Geosite data files
-geosite-dat tencent /smartdns/data/tencent.list
+geosite-dat tencent /smartdns/geosite/tencent.list
 geosite-dat sina ./sina.list
 geosite-dat blibli https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/biliintl.list
 geosite-dat gfw https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/gfw.list 10
@@ -60,7 +60,7 @@ domain-rules /geosite-set:streaming-services/ -n free
 domain-rules /geosite-set:ad-services/ -n block -address 127.0.0.1
 
 # Custom domain set
-domain-set -name test -file /smartdns/data/domain-set.list
+domain-set -name test -file /smartdns/geosite/domain-set.list
 domain-rules /domain-set:test/ -n block -a #
 
 # Cache settings
@@ -84,8 +84,8 @@ rr-ttl-max 86400
 rr-ttl-reply-max 600
 
 # Web UI Plugin
-plugin smartdns_ui.so
-smartdns-ui.www-root /usr/share/smartdns/wwwroot
+plugin /smartdns/smartdns_ui.so
+smartdns-ui.www-root /smartdns/www
 smartdns-ui.ip http://0.0.0.0:6080
 smartdns-ui.token-expire 600
 smartdns-ui.max-query-log-age 86400
@@ -96,7 +96,7 @@ smartdns-ui.enable-cors yes
 export const mockGeositeFiles: GeositeFileInfo[] = [
 	{
 		name: "tencent",
-		path: "/smartdns/data/tencent.list",
+		path: "/smartdns/geosite/tencent.list",
 		source: "local",
 	},
 	{
@@ -109,35 +109,35 @@ export const mockGeositeFiles: GeositeFileInfo[] = [
 		path: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/biliintl.list",
 		source: "remote",
 		url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/biliintl.list",
-		cache_path: "/smartdns/data/raw.githubusercontent.com-biliintl.list",
+		cache_path: "/smartdns/geosite/raw.githubusercontent.com-biliintl.list",
 	},
 	{
 		name: "gfw",
 		path: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/gfw.list",
 		source: "remote",
 		url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/gfw.list",
-		cache_path: "/smartdns/data/raw.githubusercontent.com-gfw.list",
+		cache_path: "/smartdns/geosite/raw.githubusercontent.com-gfw.list",
 	},
 	{
 		name: "openai",
 		path: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/openai.list",
 		source: "remote",
 		url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/openai.list",
-		cache_path: "/smartdns/data/raw.githubusercontent.com-openai.list",
+		cache_path: "/smartdns/geosite/raw.githubusercontent.com-openai.list",
 	},
 	{
 		name: "netfix",
 		path: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/netflix.list",
 		source: "remote",
 		url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/netflix.list",
-		cache_path: "/smartdns/data/raw.githubusercontent.com-netflix.list",
+		cache_path: "/smartdns/geosite/raw.githubusercontent.com-netflix.list",
 	},
 	{
 		name: "ad",
 		path: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.list",
 		source: "remote",
 		url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.list",
-		cache_path: "/smartdns/data/raw.githubusercontent.com-category-ads-all.list",
+		cache_path: "/smartdns/geosite/raw.githubusercontent.com-category-ads-all.list",
 	},
 ];
 

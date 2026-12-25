@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-SmartDNS WebUI — a management dashboard for the SmartDNS DNS proxy server. Built with Next.js 16 (App Router), React 19, MUI 7, TypeScript, and TanStack Query. The UI is a **pure client-side SPA** that communicates with a separate SmartDNS backend via REST API.
+SmartDNS WebUI — a management dashboard for the SmartDNS DNS proxy server. Built with Next.js 16 (App Router), React 19, MUI 9, TypeScript, and TanStack Query. The UI is a **pure client-side SPA** that communicates with a separate SmartDNS backend via REST API.
 
 ## Build & Development Commands
 
@@ -10,11 +10,11 @@ SmartDNS WebUI — a management dashboard for the SmartDNS DNS proxy server. Bui
 - `npm run build` — Lint then produce static export (`next build` with `output: 'export'`)
 - `npm run lint` — ESLint on `src/`
 - `npm run lint:fix` — ESLint with auto-fix
-- `npm run typecheck` — TypeScript type-check (`tsc --noEmit`, no emit)
+- `npm run typecheck` — TypeScript type-check (`tsrs --noEmit`, no emit)
 - `npm run format:check` — Prettier dry-run
 - `npm run format:write` — Prettier auto-format
 
-No test runner is configured. No test scripts in `package.json`.
+Tests use Vitest (`npm test`, 36 tests in `tests/`).
 
 ## Architecture
 
