@@ -125,7 +125,7 @@ Base image (one-time):
 docker buildx build -f Dockerfile.builder-base --platform linux/amd64 -t smartdns-builder-x86_64-base .
 ```
 
-**Container startup test** (kill old container first):
+**Container startup test** (dynamic development image only; do NOT mount `/smartdns/www` for the release image — kill old container first):
 ```bash
 docker stop $(docker ps -q --filter ancestor=smartdns-dynamic-x86_64) 2>/dev/null
 docker rm -f smartdns-x86-test 2>/dev/null
